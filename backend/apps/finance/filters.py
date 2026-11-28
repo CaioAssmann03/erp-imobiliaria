@@ -1,8 +1,11 @@
+import datetime
 import uuid
 from typing import final
 
 import django_filters
 from django.db.models import QuerySet
+
+from apps.core.infrastructure.dates import month_range
 
 from .models import AccountPayable, CompanyEntry, CostCenter, CostCenterCatalogItem, CurrentAccount, CurrentAccountEntry, EntryBatch, EntryTemplate
 
@@ -57,13 +60,19 @@ class CurrentAccountEntryFilter(django_filters.FilterSet):
 
 @final
 class EntryBatchFilter(django_filters.FilterSet):
-    """`?origin=`, `?batch_date=` and `?condominium=<id>`: the batches that have at least one entry of that condominium (a batch may cover several)."""
+    """`?number=`, `?origin=`, `?batch_date=`, `?month=<any day of the month>` (a number is unique within its month, so the lookup of a
+    number sends both) and `?condominium=<id>`: the batches that have at least one entry of that condominium (a batch may cover several)."""
 
     condominium = django_filters.UUIDFilter(field_name="entries__current_account__condominium", distinct=True)
+    month = django_filters.DateFilter(method="filter_month")
 
     class Meta:
         model = EntryBatch
-        fields = ("origin", "batch_date")
+        fields = ("number", "origin", "batch_date")
+
+    def filter_month(self, queryset: QuerySet[EntryBatch], name: str, value: datetime.date) -> QuerySet[EntryBatch]:
+        first_day, next_month = month_range(value)
+        return queryset.filter(batch_date__gte=first_day, batch_date__lt=next_month)
 
 
 @final

@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from apps.core.infrastructure.dates import add_months
+from apps.core.infrastructure.dates import add_months, month_range
 
 
 @pytest.mark.parametrize(
@@ -17,3 +17,16 @@ from apps.core.infrastructure.dates import add_months
 )
 def test_add_months(start_date: date, months: int, expected: date) -> None:
     assert add_months(start_date, months) == expected
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        (date(2026, 12, 1), (date(2026, 12, 1), date(2027, 1, 1))),
+        (date(2026, 12, 31), (date(2026, 12, 1), date(2027, 1, 1))),
+        (date(2026, 11, 15), (date(2026, 11, 1), date(2026, 12, 1))),
+        (date(2024, 2, 29), (date(2024, 2, 1), date(2024, 3, 1))),
+    ],
+)
+def test_month_range(day: date, expected: tuple[date, date]) -> None:
+    assert month_range(day) == expected
