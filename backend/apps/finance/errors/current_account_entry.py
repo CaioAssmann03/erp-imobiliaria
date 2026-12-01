@@ -40,11 +40,31 @@ class CurrentAccountEntryError(RuleError):
     )
     UPDATE_NOT_ALLOWED = (
         "current_account_entry.update_not_allowed",
-        "A ledger entry never changes; reverse it with an opposite entry.",
+        "A ledger entry changes only through the service that moves the balance with it.",
     )
     DELETION_NOT_ALLOWED = (
         "current_account_entry.deletion_not_allowed",
-        "A ledger entry is never deleted; reverse it with an opposite entry.",
+        "A ledger entry is deleted only through the service that moves the balance with it.",
+    )
+    ENTRY_DATE_NOT_THE_BATCH_DATE = (
+        "current_account_entry.entry_date.not_the_batch_date",
+        "A manual entry has the date of its batch.",
+    )
+    CHANGE_NOT_MANUAL = (
+        "current_account_entry.change.not_manual",
+        "Only a manual entry can be changed or deleted; an automatic one is cancelled with a reversal.",
+    )
+    CHANGE_IS_A_REVERSAL = (
+        "current_account_entry.change.is_a_reversal",
+        "A reversal cannot be changed or deleted.",
+    )
+    CHANGE_ALREADY_REVERSED = (
+        "current_account_entry.change.already_reversed",
+        "An entry that has been reversed cannot be changed or deleted.",
+    )
+    CHANGE_ALREADY_DELETED = (
+        "current_account_entry.change.already_deleted",
+        "The entry is already deleted.",
     )
     ACCOUNT_PAYABLE_MATCHES_ORIGIN = (
         "current_account_entry.account_payable.mismatch_origin",

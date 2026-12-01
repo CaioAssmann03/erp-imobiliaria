@@ -8,6 +8,7 @@ from apps.core.serializers import ModelRulesMixin
 from ..models import CurrentAccountEntry, EntryBatch
 from ..services.post_entries import post_entries
 from ..services.post_entry import post_entry
+from ..services.update_entry import update_entry
 
 
 class CurrentAccountEntrySerializer(ModelRulesMixin, serializers.ModelSerializer[CurrentAccountEntry]):
@@ -66,15 +67,38 @@ class CurrentAccountEntrySerializer(ModelRulesMixin, serializers.ModelSerializer
             "created_by",
             "created_at",
         )
+        # Left out, the date is the batch's and the competence is the first day of its month (spec 073).
+        extra_kwargs = {"entry_date": {"required": False}, "competence_month": {"required": False}}
 
     def get_is_reversed(self, entry: CurrentAccountEntry) -> bool:
         return hasattr(entry, "reversal")
+
+    @override
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        batch = attrs.get("batch")
+        if batch is not None:
+            attrs.setdefault("entry_date", batch.batch_date)
+            attrs.setdefault("competence_month", attrs["entry_date"].replace(day=1))
+        return super().validate(attrs)
 
     @override
     def create(self, validated_data: dict[str, Any]) -> CurrentAccountEntry:
         user = self.context["request"].user
         entry = CurrentAccountEntry(company=request_company(self), created_by=user, **validated_data)
         return post_entry(entry)
+
+
+class EntryChangeSerializer(ModelRulesMixin, serializers.ModelSerializer[CurrentAccountEntry]):
+    """What the staff can change in a manual entry: its kind, amount, template, sub-conta and description."""
+
+    @final
+    class Meta:
+        model = CurrentAccountEntry
+        fields = ("kind", "amount", "entry_template", "cost_center", "description")
+
+    @override
+    def update(self, instance: CurrentAccountEntry, validated_data: dict[str, Any]) -> CurrentAccountEntry:
+        return update_entry(instance, validated_data)
 
 
 class ReverseEntrySerializer(serializers.Serializer[dict[str, Any]]):
@@ -85,7 +109,10 @@ class ReverseEntrySerializer(serializers.Serializer[dict[str, Any]]):
 
 
 class BatchEntryLineSerializer(CurrentAccountEntrySerializer):
-    """One line of a batch: the same manual entry, its batch coming from the URL (`context["batch"]`)."""
+    """One line of a batch: the same manual entry, its batch coming from the URL (`context["batch"]`).
+
+    The line has no date nor competence: the entry takes the batch's day and the first day of its month.
+    """
 
     @final
     class Meta:
@@ -95,8 +122,6 @@ class BatchEntryLineSerializer(CurrentAccountEntrySerializer):
             "entry_template",
             "cost_center",
             "unit",
-            "entry_date",
-            "competence_month",
             "kind",
             "amount",
             "description",

@@ -208,13 +208,11 @@ def test_an_invalid_manual_entry_answers_a_coded_error_and_does_not_move_the_bal
     assert not CurrentAccountEntry.objects.exists()
 
 
-def test_an_entry_is_never_changed_nor_deleted_through_the_api(api_client: APIClient, make_entry: Any) -> None:
+def test_an_entry_is_not_replaced_as_a_whole_through_the_api(api_client: APIClient, make_entry: Any) -> None:
+    """The change and the deletion of a manual entry are `PATCH` and `DELETE` (spec 073); `PUT` never existed."""
     entry = post_entry(make_entry())
-    detail = reverse(ENTRY_DETAIL, args=[entry.pk])
 
-    assert api_client.patch(detail, {"amount": "1.00"}, format="json").status_code == status.HTTP_405_METHOD_NOT_ALLOWED
-    assert api_client.put(detail, {}, format="json").status_code == status.HTTP_405_METHOD_NOT_ALLOWED
-    assert api_client.delete(detail).status_code == status.HTTP_405_METHOD_NOT_ALLOWED
+    assert api_client.put(reverse(ENTRY_DETAIL, args=[entry.pk]), {}, format="json").status_code == status.HTTP_405_METHOD_NOT_ALLOWED
 
 
 def test_the_statement_lists_the_newest_first_and_is_filtered(
@@ -386,8 +384,6 @@ def line(current_account: Any, entry_template: Any, cost_center: Any, **extra: o
         "current_account": str(current_account.pk),
         "entry_template": str(entry_template.pk),
         "cost_center": str(cost_center.pk),
-        "entry_date": "2026-10-06",
-        "competence_month": "2026-10-01",
         "kind": "debit",
         "amount": "40.00",
         "description": "Tarifa bancária",
@@ -435,7 +431,7 @@ def test_a_batch_with_an_invalid_line_saves_nothing_and_says_which_line(
     payload = {
         "entries": [
             line(current_account, entry_template, cost_center),
-            line(current_account, entry_template, cost_center, competence_month="2026-10-15"),
+            line(current_account, entry_template, cost_center, amount="0"),
         ]
     }
 
@@ -443,8 +439,7 @@ def test_a_batch_with_an_invalid_line_saves_nothing_and_says_which_line(
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert any(
-        item["field"] == "entries.1.competence_month"
-        and item["code"] == "current_account_entry.competence_month.not_first_day"
+        item["field"] == "entries.1.amount" and item["code"] == "amount.not_positive"
         for item in body(response)["errors"]
     ), body(response)
     assert not CurrentAccountEntry.objects.exists()

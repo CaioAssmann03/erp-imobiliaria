@@ -50,7 +50,8 @@ class CurrentAccount(BaseModel):
 
     @override
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
-        if self.entries.exists():
+        # A deleted entry still holds its row (and PROTECTs the account), so it counts too.
+        if self.entries.model.all_objects.filter(current_account=self).exists():
             raise CurrentAccountError.DELETION_HAS_ENTRIES.to_validation_error()
         return super().delete(*args, **kwargs)
 

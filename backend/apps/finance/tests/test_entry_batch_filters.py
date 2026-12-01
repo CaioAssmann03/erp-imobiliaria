@@ -27,8 +27,9 @@ def two_condominium_ledger(company: Company, condominium: Condominium, other_con
     template = EntryTemplate.objects.create(cost_center=center, name="PG Obras")
     second = EntryBatch.objects.create(company=company, batch_date=date(2026, 10, 7), origin="bank")
     _ = post_entry(make_entry())
-    _ = post_entry(make_entry(batch=second))
-    _ = post_entry(make_entry(batch=second, current_account=account, cost_center=center, entry_template=template))
+    day = second.batch_date
+    _ = post_entry(make_entry(batch=second, entry_date=day))
+    _ = post_entry(make_entry(batch=second, entry_date=day, current_account=account, cost_center=center, entry_template=template))
     return second
 
 

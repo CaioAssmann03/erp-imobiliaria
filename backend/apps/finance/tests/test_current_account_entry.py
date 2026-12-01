@@ -187,6 +187,48 @@ def test_a_saved_entry_cannot_be_deleted(make_entry) -> None:  # type: ignore[no
     assert CurrentAccountEntry.objects.filter(pk=entry.pk).exists()
 
 
+def test_a_saved_entry_saves_only_inside_the_door_of_the_change_services(make_entry) -> None:  # type: ignore[no-untyped-def]
+    entry = make_entry()
+    entry.save()
+    entry.amount = Decimal("1.00")
+
+    with entry.unlocked_for_change():
+        entry.save()
+    entry.amount = Decimal("2.00")
+
+    with pytest.raises(ValidationError) as error:
+        entry.save()
+
+    assert error.value.code == "current_account_entry.update_not_allowed"
+    assert CurrentAccountEntry.objects.get(pk=entry.pk).amount == Decimal("1.00")
+
+
+def test_a_new_manual_entry_has_the_date_of_its_batch(make_entry, entry_batch: EntryBatch) -> None:  # type: ignore[no-untyped-def]
+    other_day = entry_batch.batch_date + datetime.timedelta(days=1)
+    entry = make_entry(batch=entry_batch, entry_date=other_day, competence_month=other_day.replace(day=1))
+
+    assert codes(entry, "entry_date") == ["current_account_entry.entry_date.not_the_batch_date"]
+
+
+def test_a_reversal_keeps_the_date_it_was_given(make_entry, entry_batch: EntryBatch) -> None:  # type: ignore[no-untyped-def]
+    original = make_entry()
+    original.save()
+    reversal_day = entry_batch.batch_date + datetime.timedelta(days=3)
+
+    make_entry(
+        kind="credit", reversal_of=original, justification="Posted by mistake", batch=entry_batch, entry_date=reversal_day
+    ).full_clean()
+
+
+def test_a_blank_description_becomes_the_name_of_the_template(make_entry, entry_template: EntryTemplate) -> None:  # type: ignore[no-untyped-def]
+    entry = make_entry(description="")
+
+    entry.full_clean()
+    entry.save()
+
+    assert entry.description == entry_template.name
+
+
 def test_a_credit_adds_its_amount() -> None:
     entry = CurrentAccountEntry(
         kind=CurrentAccountEntry.Kind.CREDIT, amount=Decimal("40.00")

@@ -5,10 +5,11 @@ Each app lists its audited models in `apps/<app>/audit.py` and calls `register_a
 (`QuerySet.update()`, `bulk_create`, raw SQL) are not logged.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any
 
-from auditlog.context import auditlog_value
+from auditlog.context import auditlog_value, disable_auditlog
 from auditlog.registry import auditlog
 from django.db.models import Model
 
@@ -17,9 +18,8 @@ MASKED_VALUE = "[masked]"
 # Models that are deliberately not audited here, with the reason (model label -> reason).
 # The finance records of phase 3 carry their own `created_by`, `created_at` and reversal entries.
 AUDIT_EXEMPT: dict[str, str] = {
-    "finance.CurrentAccount": "Its balance derives from the ledger entries, which never change and carry their own `created_by` and `created_at`.",
+    "finance.CurrentAccount": "Its balance is a cache that derives from the ledger entries, which are audited and carry their own `created_by` and `created_at`.",
     "billing.GatewayEvent": "It is itself the record of what the gateway sent: stored as received, never edited, and its outcome is the only field processing sets.",
-    "finance.CurrentAccountEntry": "It never changes and is never deleted (a mistake is fixed by an opposite entry) and carries its own `created_by` and `created_at`.",
 }
 
 
@@ -44,6 +44,17 @@ def register_audited(
 
 def is_audited(model: type[Model]) -> bool:
     return bool(auditlog.contains(model))
+
+
+@contextmanager
+def without_audit_log() -> Iterator[None]:
+    """Write inside this block without the audit log noticing.
+
+    For a record whose creation is its own record (a ledger entry keeps `created_by`, `created_at` and its registry
+    number) and whose volume would make a log row per creation pure noise: its changes and deletion are still logged.
+    """
+    with disable_auditlog():
+        yield
 
 
 def set_audit_actor(user: Any) -> None:

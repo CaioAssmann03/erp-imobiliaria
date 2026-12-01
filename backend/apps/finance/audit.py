@@ -6,6 +6,7 @@ from .models import (
     CompanyEntry,
     CostCenter,
     CostCenterCatalogItem,
+    CurrentAccountEntry,
     EntryBatch,
     EntryTemplate,
     PaymentReceipt,
@@ -23,6 +24,8 @@ def register() -> None:
     # Editable money records keep their history here: every change of amount or due date, with the actor.
     register_audited(AccountPayable)
     register_audited(EntryBatch)
+    # A manual entry can be changed or deleted (spec 073): who did it and what it was before (not its creation: see the model).
+    register_audited(CurrentAccountEntry)
     # Who attached and who deleted a proof of payment.
     register_audited(PaymentReceipt)
     # The administradora's own credits (the registration fee).

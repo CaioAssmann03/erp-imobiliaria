@@ -63,6 +63,17 @@ class CurrentAccountEntryRules(ModelRules["CurrentAccountEntry"]):
         competence_month = self.instance.competence_month
         return competence_month is not None and competence_month.day != 1
 
+    @rule("entry_date", CurrentAccountEntryError.ENTRY_DATE_NOT_THE_BATCH_DATE)
+    def manual_entry_has_another_date_than_its_batch(self) -> bool:
+        """A new manual entry takes the day of its batch; a reversal has its own date and an old entry keeps the one it has."""
+        entry = self.instance
+        is_new_plain_manual_entry = (
+            entry._state.adding and entry.origin == entry.Origin.MANUAL and entry.reversal_of_id is None
+        )
+        if not is_new_plain_manual_entry or entry.batch_id is None or entry.entry_date is None:
+            return False
+        return entry.entry_date != entry.batch.batch_date
+
     @rule("justification", CurrentAccountEntryError.JUSTIFICATION_BLANK)
     def reversal_lacks_justification(self) -> bool:
         entry = self.instance

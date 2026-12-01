@@ -1,8 +1,9 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from django.db import models
 from django.db.models import Case, DecimalField, F, Sum, When
+
+from apps.core.models import SoftDeleteQuerySet
 
 if TYPE_CHECKING:
     # Used only in the string generic argument below: ruff cannot see it, hence the noqa.
@@ -11,7 +12,7 @@ if TYPE_CHECKING:
     )
 
 
-class CurrentAccountEntryQuerySet(models.QuerySet["CurrentAccountEntry"]):
+class CurrentAccountEntryQuerySet(SoftDeleteQuerySet["CurrentAccountEntry"]):
     def _signed_amount(self) -> Case:
         """Credits count `+amount`, debits `-amount` (the same rule as `CurrentAccountEntry.signed_amount`)."""
         kind = self.model.Kind
