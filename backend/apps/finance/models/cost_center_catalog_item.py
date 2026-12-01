@@ -54,11 +54,19 @@ class CostCenterCatalogItem(BaseModel):
             ),
         )
 
+    # The number of the administradora's standard sub-conta, the same in every condominium (spec 073).
+    CONTA_NORMAL_CODE = 0
+
     @classmethod
     def next_code_in(cls, company_id: Any) -> int:
         """The first code after the last one of the company (0, the *Conta Normal*, when it has none)."""
         last_code = cls.objects.filter(company_id=company_id).aggregate(last=models.Max("code"))["last"]
-        return 0 if last_code is None else last_code + 1
+        return cls.CONTA_NORMAL_CODE if last_code is None else last_code + 1
+
+    @classmethod
+    def conta_normal_of(cls, company_id: Any) -> "CostCenterCatalogItem | None":
+        """The company's active *Conta Normal* (the item numbered 0); None while it has not defined one."""
+        return cls.objects.filter(company_id=company_id, code=cls.CONTA_NORMAL_CODE, active=True).first()
 
     @override
     def save(self, *args: Any, **kwargs: Any) -> None:
