@@ -27,7 +27,9 @@ import type {
 import type {
   BatchEntries,
   EntryBatch,
+  EntryBatchNextNumber,
   EntryBatchesListParams,
+  EntryBatchesNextNumberParams,
   EntryBatchesPostEntriesParams,
   ErrorResponse,
   PaginatedCurrentAccountEntryList,
@@ -83,7 +85,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * Groups ledger entries; a batch is never deleted through the API.
+ * Groups ledger entries; a batch is never deleted through the API. Each batch carries the summary of its entries (spec 073, R15).
  */
 export const entryBatchesList = (
     params?: EntryBatchesListParams,
@@ -173,7 +175,7 @@ export function useEntryBatchesList<TData = Awaited<ReturnType<typeof entryBatch
 
 
 /**
- * Groups ledger entries; a batch is never deleted through the API.
+ * Groups ledger entries; a batch is never deleted through the API. Each batch carries the summary of its entries (spec 073, R15).
  */
 export const entryBatchesCreate = (
     entryBatch: NonReadonly<EntryBatch>,
@@ -237,7 +239,7 @@ const {mutation: mutationOptions} = options ?
       return useMutation(getEntryBatchesCreateMutationOptions(options), queryClient);
     }
     /**
- * Groups ledger entries; a batch is never deleted through the API.
+ * Groups ledger entries; a batch is never deleted through the API. Each batch carries the summary of its entries (spec 073, R15).
  */
 export const entryBatchesRetrieve = (
     id: string,
@@ -326,7 +328,7 @@ export function useEntryBatchesRetrieve<TData = Awaited<ReturnType<typeof entryB
 
 
 /**
- * Groups ledger entries; a batch is never deleted through the API.
+ * Groups ledger entries; a batch is never deleted through the API. Each batch carries the summary of its entries (spec 073, R15).
  */
 export const entryBatchesUpdate = (
     id: string,
@@ -391,7 +393,7 @@ const {mutation: mutationOptions} = options ?
       return useMutation(getEntryBatchesUpdateMutationOptions(options), queryClient);
     }
     /**
- * Groups ledger entries; a batch is never deleted through the API.
+ * Groups ledger entries; a batch is never deleted through the API. Each batch carries the summary of its entries (spec 073, R15).
  */
 export const entryBatchesPartialUpdate = (
     id: string,
@@ -522,3 +524,93 @@ const {mutation: mutationOptions} = options ?
       > => {
       return useMutation(getEntryBatchesPostEntriesMutationOptions(options), queryClient);
     }
+    /**
+ * The number a batch dated `batch_date` gets when its number is left out: one after the highest of the company in that month (spec 073, R16).
+ */
+export const entryBatchesNextNumber = (
+    params: EntryBatchesNextNumberParams,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<EntryBatchNextNumber>(
+      {url: `/api/entry-batches/next-number/`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+
+
+
+
+export const getEntryBatchesNextNumberQueryKey = (params?: EntryBatchesNextNumberParams,) => {
+    return [
+    `/api/entry-batches/next-number/`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEntryBatchesNextNumberQueryOptions = <TData = Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError = ErrorResponse>(params: EntryBatchesNextNumberParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEntryBatchesNextNumberQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof entryBatchesNextNumber>>> = ({ signal }) => entryBatchesNextNumber(params, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EntryBatchesNextNumberQueryResult = NonNullable<Awaited<ReturnType<typeof entryBatchesNextNumber>>>
+export type EntryBatchesNextNumberQueryError = ErrorResponse
+
+
+export function useEntryBatchesNextNumber<TData = Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError = ErrorResponse>(
+ params: EntryBatchesNextNumberParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof entryBatchesNextNumber>>,
+          TError,
+          Awaited<ReturnType<typeof entryBatchesNextNumber>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEntryBatchesNextNumber<TData = Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError = ErrorResponse>(
+ params: EntryBatchesNextNumberParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof entryBatchesNextNumber>>,
+          TError,
+          Awaited<ReturnType<typeof entryBatchesNextNumber>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEntryBatchesNextNumber<TData = Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError = ErrorResponse>(
+ params: EntryBatchesNextNumberParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useEntryBatchesNextNumber<TData = Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError = ErrorResponse>(
+ params: EntryBatchesNextNumberParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof entryBatchesNextNumber>>, TError, TData>>, }
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEntryBatchesNextNumberQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

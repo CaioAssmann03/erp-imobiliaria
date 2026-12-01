@@ -37,6 +37,7 @@ import type {
   CurrentAccountEntry,
   ErrorResponse,
   PaginatedCurrentAccountEntryList,
+  PatchedEntryChange,
   ReverseEntry,
   UnitSheet
 } from '../models';
@@ -89,7 +90,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * The statement: newest entries first (by registry). They are never changed or deleted, only reversed.
+ * The statement: newest entries first (by registry). A manual entry can be changed or deleted (a deleted one
+ * leaves the statement and the balance, its row stays); an automatic one, a reversal and a reversed entry are only reversed.
  */
 export const currentAccountEntriesList = (
     params?: CurrentAccountEntriesListParams,
@@ -179,7 +181,8 @@ export function useCurrentAccountEntriesList<TData = Awaited<ReturnType<typeof c
 
 
 /**
- * The statement: newest entries first (by registry). They are never changed or deleted, only reversed.
+ * The statement: newest entries first (by registry). A manual entry can be changed or deleted (a deleted one
+ * leaves the statement and the balance, its row stays); an automatic one, a reversal and a reversed entry are only reversed.
  */
 export const currentAccountEntriesCreate = (
     currentAccountEntry: NonReadonly<CurrentAccountEntry>,
@@ -243,7 +246,8 @@ const {mutation: mutationOptions} = options ?
       return useMutation(getCurrentAccountEntriesCreateMutationOptions(options), queryClient);
     }
     /**
- * The statement: newest entries first (by registry). They are never changed or deleted, only reversed.
+ * The statement: newest entries first (by registry). A manual entry can be changed or deleted (a deleted one
+ * leaves the statement and the balance, its row stays); an automatic one, a reversal and a reversed entry are only reversed.
  */
 export const currentAccountEntriesRetrieve = (
     id: string,
@@ -332,6 +336,133 @@ export function useCurrentAccountEntriesRetrieve<TData = Awaited<ReturnType<type
 
 
 /**
+ * Change a manual entry: its kind, amount, template, sub-conta and description; the account's balance moves by the difference.
+ */
+export const currentAccountEntriesPartialUpdate = (
+    id: string,
+    patchedEntryChange?: PatchedEntryChange,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<CurrentAccountEntry>(
+      {url: `/api/current-account-entries/${id}/`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchedEntryChange, signal
+    },
+      );
+    }
+
+
+
+
+export const getCurrentAccountEntriesPartialUpdateMutationKey = () => ['currentAccountEntriesPartialUpdate'] as const;
+
+export const getCurrentAccountEntriesPartialUpdateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof currentAccountEntriesPartialUpdate>>, TError,CurrentAccountEntriesPartialUpdateMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof currentAccountEntriesPartialUpdate>>, TError,CurrentAccountEntriesPartialUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCurrentAccountEntriesPartialUpdateMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof currentAccountEntriesPartialUpdate>>, CurrentAccountEntriesPartialUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  currentAccountEntriesPartialUpdate(id,data,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CurrentAccountEntriesPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof currentAccountEntriesPartialUpdate>>>
+    export type CurrentAccountEntriesPartialUpdateMutationBody = PatchedEntryChange | undefined
+    export type CurrentAccountEntriesPartialUpdateMutationError = ErrorResponse
+    export type CurrentAccountEntriesPartialUpdateMutationVariables = {id: string;data?: PatchedEntryChange}
+
+    export const useCurrentAccountEntriesPartialUpdate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof currentAccountEntriesPartialUpdate>>, TError,CurrentAccountEntriesPartialUpdateMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof currentAccountEntriesPartialUpdate>>,
+        TError,
+        CurrentAccountEntriesPartialUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCurrentAccountEntriesPartialUpdateMutationOptions(options), queryClient);
+    }
+    /**
+ * Delete a manual entry: it is marked as deleted, leaves the statement, the reports and the balance, and its registry number stays.
+ */
+export const currentAccountEntriesDestroy = (
+    id: string,
+ signal?: AbortSignal
+) => {
+
+
+      return customInstance<void>(
+      {url: `/api/current-account-entries/${id}/`, method: 'DELETE', signal
+    },
+      );
+    }
+
+
+
+
+export const getCurrentAccountEntriesDestroyMutationKey = () => ['currentAccountEntriesDestroy'] as const;
+
+export const getCurrentAccountEntriesDestroyMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof currentAccountEntriesDestroy>>, TError,CurrentAccountEntriesDestroyMutationVariables, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof currentAccountEntriesDestroy>>, TError,CurrentAccountEntriesDestroyMutationVariables, TContext> => {
+
+const mutationKey = getCurrentAccountEntriesDestroyMutationKey();
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof currentAccountEntriesDestroy>>, CurrentAccountEntriesDestroyMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  currentAccountEntriesDestroy(id,)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CurrentAccountEntriesDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof currentAccountEntriesDestroy>>>
+
+    export type CurrentAccountEntriesDestroyMutationError = ErrorResponse
+    export type CurrentAccountEntriesDestroyMutationVariables = {id: string}
+
+    export const useCurrentAccountEntriesDestroy = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof currentAccountEntriesDestroy>>, TError,CurrentAccountEntriesDestroyMutationVariables, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof currentAccountEntriesDestroy>>,
+        TError,
+        CurrentAccountEntriesDestroyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCurrentAccountEntriesDestroyMutationOptions(options), queryClient);
+    }
+    /**
  * Cancel this entry with the opposite entry.
  */
 export const currentAccountEntriesReverse = (

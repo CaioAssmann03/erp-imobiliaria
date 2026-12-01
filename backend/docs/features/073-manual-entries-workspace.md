@@ -41,12 +41,12 @@ None.
 
 ## R — Requirements
 The staff post entries in batches the way the administradora already works: a day, a batch number, and then as many entries as the batch holds, of any condominium, which they can still correct.
-- [ ] R1 — The left column of *Lançamento manual* has a **date** field and, below it, a **batch number** field instead of the condominium select; the list of batches follows the typed date; the entry screen opens only with both
+- [x] R1 — The left column of *Lançamento manual* has a **date** field and, below it, a **batch number** field instead of the condominium select; the list of batches follows the typed date; the entry screen opens only with both
 - [x] R2 — `EntryBatch.number`: a positive integer, **unique in the company and the month of the batch's date** (each month numbers from 1), never changes (the next free one of the month when left out); the existing batches get 1, 2, 3… per company and month by date and creation; `GET /api/entry-batches/?number=&month=`; a repeated number in the month is a coded 400
-- [ ] R3 — A batch's `batch_date` never changes; typing the number of a batch of that month that has another date does not open a form for the typed date and says which day the batch belongs to; a manual entry's `entry_date` is its batch's date (rule in the model)
-- [ ] R4 — A number that does not exist in the month of the typed date opens the entry form for a new batch with that date and number (origin Banco by default, the *número do caixa* only for the cash origins); the batch is created together with its first entries
-- [ ] R5 — A line of the form has condominium, template, sub-conta, kind, amount and description only. The server sets `entry_date` (the batch's) and `competence_month` (the first day of its month) for a manual entry; a blank description becomes the template's name
-- [ ] R6 — Condominium, template and sub-conta accept the number typed or the name chosen, with the **full name visible**; the sub-conta field lists the **catalog** of the administradora (spec 053), starts as the **Conta Normal** and does **not** follow the template; typing another number picks that catalog sub-conta
+- [x] R3 — A batch's `batch_date` never changes; typing the number of a batch of that month that has another date does not open a form for the typed date and says which day the batch belongs to; a manual entry's `entry_date` is its batch's date (rule in the model)
+- [x] R4 — A number that does not exist in the month of the typed date opens the entry form for a new batch with that date and number (origin Banco by default, the *número do caixa* only for the cash origins); the batch is created together with its first entries
+- [x] R5 — A line of the form has condominium, template, sub-conta, kind, amount and description only. The server sets `entry_date` (the batch's) and `competence_month` (the first day of its month) for a manual entry; a blank description becomes the template's name
+- [x] R6 — Condominium, template and sub-conta accept the number typed or the name chosen, with the **full name visible**; the sub-conta field lists the **catalog** of the administradora (spec 053), starts as the **Conta Normal** and does **not** follow the template; typing another number picks that catalog sub-conta
 - [ ] R7 — A batch takes entries at any time, of any condominiums and in any quantity: the batch page has **Adicionar lançamentos** (the existing `POST /api/entry-batches/{id}/entries/`)
 - [x] R8 — A manual entry can be **edited** (`PATCH /api/current-account-entries/{id}/`: kind, amount, template, sub-conta, description); the account's balance moves by the difference in the same transaction
 - [x] R9 — A manual entry can be **deleted** (`DELETE /api/current-account-entries/{id}/`): it is marked as deleted, leaves the balance, the statement and the reports, and keeps its registry number
@@ -58,7 +58,7 @@ The staff post entries in batches the way the administradora already works: a da
 - [x] R15 — Every batch carries the **summary of its entries that are not deleted**: `entries_count`, `credit_total`, `debit_total` and `balance` (credits minus debits), in the list, the detail and the answer to a create; the `?condominium=` filter does not change it (it covers the whole batch)
 - [x] R16 — `GET /api/entry-batches/next-number/?batch_date=`: the number a batch of that day's month gets when its number is left out (one after the highest of the company in the month, 1 in an empty month) — the same rule as the creation
 - [x] R17 — A ledger entry says the **number of its batch** (`batch_number`), so a statement row can name the batch
-- [ ] R18 — The screens use the summary: the list **groups the batches by month** and shows the count and the balance on each row, the batch page shows the credits, the debits and the balance, typing the day shows the **next free number** as a hint, and the line shows the **template name in full** and keeps the description on a row of its own
+- [x] R18 — The screens use the summary: the list **groups the batches by month** and shows the count and the balance on each row, the batch page shows the credits, the debits and the balance, typing the day shows the **next free number** as a hint, and the line shows the **template name in full** and keeps the description on a row of its own
 - [ ] R19 — The **sub-conta is always shown with its code** ("0000 · Normal") in the entry form, the lists, the statement and the billing inclusion; the **Extrato names the batch** of a manual entry ("Lote N") with a link to its page
 
 ## E — Entities
@@ -132,7 +132,7 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 | R3 | `apps/finance/tests/test_entry_batch_number.py::test_the_date_of_a_batch_never_changes` and `test_current_account_entry.py::test_a_new_manual_entry_has_the_date_of_its_batch`; the message of another day: frontend test |
 | R4 | `frontend/tests/entry-batch-workspace.test.mjs`; the form was driven in a browser |
 | R5 | `apps/finance/tests/test_batch_entries_api.py::test_the_server_sets_the_date_the_competence_and_the_description` |
-| R6 | `frontend/tests/entry-batch-workspace.test.mjs` (the default is the Conta Normal; a typed number picks the catalog item); typing and full names driven in a browser |
+| R6 | none automated: the line fields driven in a browser (typing the number or the name of the condominium, the whole name visible, the Conta Normal chosen by default, another catalog number picked by typing it); the template is chosen by name until spec 074 (a written gap) |
 | R7 | `apps/finance/tests/test_batch_entries_api.py::test_a_batch_takes_more_entries_later_from_other_condominiums`; the page driven in a browser |
 | R8 | `apps/finance/tests/test_update_entry.py` (balance difference, fields, company scoping) |
 | R9 | `apps/finance/tests/test_delete_entry.py` (leaves balance, statement and reports; the registry number stays; `recalculated_balance` matches) |
@@ -144,6 +144,7 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 | R15 | `apps/finance/tests/test_entry_batch_summary.py` (an empty batch; deleted entries left out; a negative balance; the `?condominium=` filter does not multiply or narrow it; a new batch and the detail carry it) |
 | R16 | `apps/finance/tests/test_entry_batch_summary.py` (an empty month, the highest plus one, another month and company, an invalid date, the hint equals the number a batch gets) |
 | R17 | `apps/finance/tests/test_entry_batch_summary.py::test_an_entry_says_the_number_of_its_batch` |
+| R18 | `frontend/tests/entry-batch-workspace.test.mjs` (the months of the list, the size of a batch in words, the next-number hint); the list by month with count and balance, the hint and **Usar**, the totals of a batch and the line layout (the template and the description on full rows) driven in a browser |
 
 Layers: model/constraint, rules, services (balance), API (permissions, company scoping, errors), migrations (numbering), frontend pure helpers.
 

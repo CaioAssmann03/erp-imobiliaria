@@ -8,20 +8,18 @@
 import type { EntryBatchesListOrigin } from './entryBatchesListOrigin.ts';
 
 export type EntryBatchesListParams = {
-batch_date?: string;
-condominium?: string;
-/**
- * Número de resultados a serem retornados por página.
- */
-limit?: number;
-/**
- * * `cash` - Cash
- * * `extra_cash` - Extra cash
- * * `bank` - Bank
- */
-origin?: EntryBatchesListOrigin;
-/**
- * Um número de página dentro do conjunto de resultados paginado.
- */
-page?: number;
+  batch_date?: string;
+  condominium?: string;
+  /** Número de resultados a serem retornados por página. */
+  limit?: number;
+  month?: string;
+  number?: number;
+  /**
+   * * `cash` - Cash
+   * * `extra_cash` - Extra cash
+   * * `bank` - Bank
+   */
+  origin?: EntryBatchesListOrigin;
+  /** Um número de página dentro do conjunto de resultados paginado. */
+  page?: number;
 };

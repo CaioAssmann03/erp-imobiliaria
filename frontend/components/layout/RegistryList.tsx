@@ -67,9 +67,18 @@ export function RegistryListItem({
   );
 }
 
+/** O título de um grupo de linhas da lista (o mês dos lotes): texto simples, sem link, que não conta como linha aberta nem apagada. */
+export function RegistryListHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="mt-3 first:mt-0">
+      <h3 className="px-3 pb-1 pt-1 text-caption font-medium text-ink-soft first-letter:uppercase">{children}</h3>
+    </li>
+  );
+}
+
 /**
  * A coluna da esquerda de um cadastro, a mesma em todo módulo: o título (com `actions`, em geral o **+**), a `toolbar` (escopo e busca), as linhas
- * (`children`, só `RegistryListItem`) com os esqueletos, a mensagem de vazio e, em `footer`, o "Mostrar mais". `blocked` é a mensagem de quando o escopo
+ * (`children`: `RegistryListItem`, e `RegistryListHeading` quando a lista se reparte em grupos) com os esqueletos, a mensagem de vazio e, em `footer`, o "Mostrar mais". `blocked` é a mensagem de quando o escopo
  * que a lista exige ainda não foi escolhido (ela vale antes do carregamento e do vazio).
  */
 export function RegistryList({

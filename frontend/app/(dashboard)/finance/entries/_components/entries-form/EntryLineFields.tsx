@@ -1,15 +1,27 @@
 "use client";
 
-import { useFormContext, useWatch } from "react-hook-form";
+import { useEffect } from "react";
+import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
-import { DateField, MonthField, SearchSelectField, SelectField, TextField } from "@/components/form/fields";
+import { SearchSelectField, SelectField, TextField } from "@/components/form/fields";
 import { FieldRow } from "@/components/form/FormSection";
 import { Button } from "@/components/ui/button";
-import { useCondominiumsList, useCostCentersList, useEntryTemplatesList } from "@/lib/api/generated";
+import { useCostCenterCatalogList, useEntryTemplatesList } from "@/lib/api/generated";
+import { formatCode } from "@/lib/format/format";
 import { maskMoney } from "@/lib/format/masks";
 import { ENTRY_KINDS } from "@/lib/schemas/entry-batch";
 
-/** Um lançamento do lote: condomínio, modelo e sub-conta (que dependem dele), valor, datas e descrição. */
+import { useCondominiumOptions } from "./use-condominium-options";
+
+/** O número da Conta Normal, a sub-conta que cada lançamento começa usando (a administradora a tem em todo condomínio). */
+const CONTA_NORMAL_CODE = 0;
+
+/**
+ * Um lançamento do lote: **condomínio**, **modelo** e **sub-conta** se digitam (o número ou o nome) ou se escolhem, e o campo mostra o nome inteiro; o tipo, o valor e a
+ * descrição (opcional: vazia, vale o nome do modelo). Não há data nem competência: são as do lote. A sub-conta é a do catálogo da administradora e **começa na Conta Normal**,
+ * sem seguir o modelo; o servidor cria a sub-conta do condomínio na primeira vez que ela é usada. O modelo e a descrição ocupam a linha inteira, para o nome do modelo
+ * aparecer por inteiro.
+ */
 export function EntryLineFields({
   index,
   canRemove,
@@ -20,28 +32,27 @@ export function EntryLineFields({
   onRemove: () => void;
 }) {
   const { setValue } = useFormContext();
+  const { dirtyFields } = useFormState();
   const prefix = `lines.${index}`;
   const condominium = useWatch({ name: `${prefix}.condominium` }) as string;
+  const catalogItem = useWatch({ name: `${prefix}.catalog_item` }) as string;
 
-  const { data: condominiums } = useCondominiumsList({ limit: 100 });
-  const { data: costCenters } = useCostCentersList(
-    { condominium, active: true, limit: 100 },
-    { query: { enabled: condominium !== "" } }
-  );
+  const condominiums = useCondominiumOptions(condominium);
   const { data: entryTemplates } = useEntryTemplatesList(
     { condominium, active: true, limit: 100 },
     { query: { enabled: condominium !== "" } }
   );
+  const { data: catalog } = useCostCenterCatalogList({ active: true, limit: 100 });
 
-  // O modelo traz a sub-conta padrão (pode ser trocada depois).
-  const chooseTemplate = (templateId: string) => {
-    const template = entryTemplates?.results.find((item) => item.id === templateId);
-    if (template) setValue(`${prefix}.cost_center`, template.cost_center, { shouldDirty: true, shouldValidate: true });
-  };
-  const chooseCondominium = () => {
-    setValue(`${prefix}.entry_template`, "", { shouldDirty: true });
-    setValue(`${prefix}.cost_center`, "", { shouldDirty: true });
-  };
+  // A sub-conta começa na Conta Normal; só enquanto a pessoa não escolheu outra (e nunca por cima de uma escolha).
+  const contaNormal = catalog?.results.find((item) => item.code === CONTA_NORMAL_CODE);
+  const choseCatalogItem = Boolean((dirtyFields.lines as Array<{ catalog_item?: boolean } | undefined> | undefined)?.[index]?.catalog_item);
+  useEffect(() => {
+    if (contaNormal && catalogItem === "" && !choseCatalogItem) setValue(`${prefix}.catalog_item`, contaNormal.id, { shouldValidate: false });
+  }, [contaNormal, catalogItem, choseCatalogItem, prefix, setValue]);
+
+  // Trocar o condomínio invalida o modelo, que é dele; a sub-conta é do catálogo e não depende do condomínio.
+  const chooseCondominium = () => setValue(`${prefix}.entry_template`, "", { shouldDirty: true });
 
   return (
     <div className="space-y-3 rounded-panel bg-surface-muted/40 p-4">
@@ -53,34 +64,32 @@ export function EntryLineFields({
           </Button>
         )}
       </div>
-      <FieldRow columns={3}>
+      <SearchSelectField
+        name={`${prefix}.condominium`}
+        label="Condomínio"
+        required
+        placeholder="Digite o número ou o nome"
+        onValueChange={chooseCondominium}
+        onSearch={condominiums.onSearch}
+        options={condominiums.options}
+      />
+      <SearchSelectField
+        name={`${prefix}.entry_template`}
+        label="Modelo de lançamento"
+        required
+        placeholder={condominium ? "Digite o nome ou escolha" : "Escolha o condomínio"}
+        disabled={!condominium}
+        options={(entryTemplates?.results ?? []).map((item) => ({ value: item.id, label: item.name }))}
+      />
+      <FieldRow template="repeat(4, minmax(0, 1fr))">
         <SearchSelectField
-          name={`${prefix}.condominium`}
-          label="Condomínio"
-          required
-          placeholder="Selecione"
-          onValueChange={chooseCondominium}
-          options={(condominiums?.results ?? []).map((item) => ({ value: item.id, label: item.name }))}
-        />
-        <SearchSelectField
-          name={`${prefix}.entry_template`}
-          label="Modelo de lançamento"
-          required
-          placeholder={condominium ? "Selecione" : "Escolha o condomínio"}
-          disabled={!condominium}
-          onValueChange={chooseTemplate}
-          options={(entryTemplates?.results ?? []).map((item) => ({ value: item.id, label: item.name }))}
-        />
-        <SearchSelectField
-          name={`${prefix}.cost_center`}
+          name={`${prefix}.catalog_item`}
           label="Sub-conta"
           required
-          placeholder={condominium ? "Selecione" : "Escolha o condomínio"}
-          disabled={!condominium}
-          options={(costCenters?.results ?? []).map((item) => ({ value: item.id, label: item.name }))}
+          placeholder="Digite o número ou o nome"
+          className="col-span-2"
+          options={(catalog?.results ?? []).map((item) => ({ value: item.id, label: `${formatCode(item.code ?? 0)} · ${item.name}` }))}
         />
-      </FieldRow>
-      <FieldRow template="repeat(4, minmax(0, 1fr))">
         <SelectField name={`${prefix}.kind`} label="Tipo" required options={ENTRY_KINDS} />
         <TextField
           name={`${prefix}.amount`}
@@ -90,10 +99,8 @@ export function EntryLineFields({
           placeholder="0,00"
           mask={(value) => maskMoney(value, 12)}
         />
-        <DateField name={`${prefix}.entry_date`} label="Data" required />
-        <MonthField name={`${prefix}.competence_month`} label="Competência" required valueFormat="iso" />
       </FieldRow>
-      <TextField name={`${prefix}.description`} label="Descrição" required maxLength={255} autoComplete="off" />
+      <TextField name={`${prefix}.description`} label="Descrição" hint="Vazia, vale o nome do modelo." maxLength={255} autoComplete="off" />
     </div>
   );
 }

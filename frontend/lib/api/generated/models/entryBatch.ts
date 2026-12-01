@@ -8,15 +8,19 @@
 import type { EntryBatchOriginEnum } from './entryBatchOriginEnum.ts';
 
 /**
- * Serializer mixin: input is validated by the model's rules, never by rules written here.
+ * A batch of ledger entries.
  *
- * Put it **before** `ModelSerializer` in the bases. Relations that are absent from the input
- * (for example the parent FK of a nested serializer) are excluded from validation.
- * Relations are limited to the user's company (spec 004).
+ * `entries_count`, `credit_total`, `debit_total` and `balance` (credits minus debits) summarize the entries of the batch that
+ * are not deleted (spec 073, R15). The list and the detail annotate them; a batch just created or changed is read again.
  */
 export interface EntryBatch {
   readonly id: string;
   readonly company: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  number?: number;
   batch_date: string;
   origin: EntryBatchOriginEnum;
   /**
@@ -25,6 +29,13 @@ export interface EntryBatch {
      * @nullable
      */
   cash_number?: number | null;
+  readonly entries_count: number;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  readonly credit_total: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  readonly debit_total: string;
+  /** @pattern ^-?\d{0,12}(?:\.\d{0,2})?$ */
+  readonly balance: string;
   readonly created_at: string;
   readonly updated_at: string;
 }

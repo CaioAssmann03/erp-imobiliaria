@@ -19,13 +19,15 @@ export function StatementRow({ entry, showCondominium = false }: { entry: Curren
   const support = [showCondominium ? entry.condominium_name : null, entry.cost_center_name, entry.unit_name && `Unid. ${entry.unit_name}`, `Nº ${entry.registry}`, note]
     .filter(Boolean)
     .join(" · ");
+  // As respostas sempre trazem a data e a competência; o tipo as dá como opcionais porque a mesma forma serve à escrita (o servidor as preenche pelo lote).
+  const entryDate = entry.entry_date ?? entry.batch_date;
   const fullDetails = [
     entry.entry_template_name,
-    `Competência ${formatMonth(entry.competence_month)}`,
+    `Competência ${formatMonth(entry.competence_month ?? entryDate)}`,
     `Lote: ${origin} ${formatDate(entry.batch_date)}`,
   ].join(" · ");
   const isCredit = entry.kind === "credit";
-  const [year, month, day] = entry.entry_date.split("-");
+  const [year, month, day] = entryDate.split("-");
 
   return (
     <li
@@ -35,7 +37,7 @@ export function StatementRow({ entry, showCondominium = false }: { entry: Curren
         entry.is_reversed && "text-ink-faint"
       )}
     >
-      <time dateTime={entry.entry_date} title={`${day}/${month}/${year}`} className="w-11 shrink-0 pt-0.5 text-caption text-ink-soft tabular-nums">
+      <time dateTime={entryDate} title={`${day}/${month}/${year}`} className="w-11 shrink-0 pt-0.5 text-caption text-ink-soft tabular-nums">
         {day}/{month}
       </time>
       <div className="min-w-0 flex-1">

@@ -10,6 +10,8 @@ import type { EntryKindEnum } from './entryKindEnum.ts';
 
 /**
  * A line of the statement; only a manual entry is written here (the others come from services).
+ *
+ * The sub-conta is written either as `cost_center` or as `catalog_item` (which wins when both come).
  */
 export interface CurrentAccountEntry {
   readonly id: string;
@@ -19,23 +21,27 @@ export interface CurrentAccountEntry {
   readonly condominium: string;
   readonly condominium_name: string;
   batch: string;
+  readonly batch_number: number;
   readonly batch_origin: string;
   readonly batch_date: string;
   entry_template: string;
   readonly entry_template_name: string;
-  cost_center: string;
+  cost_center?: string;
+  catalog_item?: string;
   readonly cost_center_name: string;
+  readonly cost_center_code: number;
+  readonly cost_center_catalog_item: string;
   /** @nullable */
   unit?: string | null;
   readonly unit_name: string;
-  entry_date: string;
+  entry_date?: string;
   /** First day of the month the entry refers to */
-  competence_month: string;
+  competence_month?: string;
   kind: EntryKindEnum;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   amount: string;
   /** @maxLength 255 */
-  description: string;
+  description?: string;
   justification?: string;
   readonly origin: CurrentAccountEntryOriginEnum;
   /** @nullable */
