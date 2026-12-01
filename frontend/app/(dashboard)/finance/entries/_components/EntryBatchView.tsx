@@ -12,16 +12,19 @@ import { throwIfPageError } from "@/lib/query/page-error";
 import { cn } from "@/lib/utils";
 
 import { StatementRow } from "../../_components/StatementRow";
+import { AddEntriesPanel } from "./AddEntriesPanel";
 import { batchOriginLabel } from "./EntryBatchListItem";
 import { EntryBatchTotals } from "./EntryBatchTotals";
+import { EntryRowActions } from "./EntryRowActions";
 import { SectionAnchor } from "@/components/form/SectionAnchor";
 
 /** Os lançamentos do lote vêm 10 por página, como nas demais tabelas paginadas. */
 const ENTRY_PAGE_SIZES = [10, 25, 50, 100];
 
 /**
- * Client Component: um lote aberto, para consulta e estorno: os dados do lote (o número, o dia e a origem) numa fileira (a explicação de que ele
- * reúne vários condomínios fica atrás do "i" do título), os totais dele (`EntryBatchTotals`) e os lançamentos dele, 10 por página com o seletor de itens por página, cada um com o estorno.
+ * Client Component: um lote aberto: os dados do lote (o número, o dia e a origem) numa fileira (a explicação de que ele
+ * reúne vários condomínios fica atrás do "i" do título), os totais dele (`EntryBatchTotals`) e os lançamentos dele, 10 por página com o seletor de itens por página, cada um com suas ações
+ * (`EntryRowActions`: editar, apagar, estornar) e, embaixo, **Adicionar lançamentos**.
  * As seções `lote` e `lancamentos` são as do índice da direita.
  */
 export function EntryBatchView({ batchId }: { batchId: string }) {
@@ -69,7 +72,7 @@ export function EntryBatchView({ batchId }: { batchId: string }) {
       </SectionAnchor>
 
       <SectionAnchor id="lancamentos">
-        <FormSection title="Lançamentos" description="Um erro se corrige com o estorno.">
+        <FormSection title="Lançamentos" description="Cada lançamento manual se edita, se apaga ou se estorna; os automáticos só se estornam.">
           {loadingEntries ? (
             <p className="text-body text-ink-soft">Carregando…</p>
           ) : results.length === 0 ? (
@@ -78,7 +81,7 @@ export function EntryBatchView({ batchId }: { batchId: string }) {
             <>
               <ul className={cn("-mx-3 transition-opacity", isPlaceholderData && "opacity-60")}>
                 {results.map((entry) => (
-                  <StatementRow key={entry.id} entry={entry} showCondominium />
+                  <StatementRow key={entry.id} entry={entry} showCondominium actions={<EntryRowActions entry={entry} />} />
                 ))}
               </ul>
               <Pagination
@@ -94,6 +97,7 @@ export function EntryBatchView({ batchId }: { batchId: string }) {
               />
             </>
           )}
+          <AddEntriesPanel batchId={batchId} />
         </FormSection>
       </SectionAnchor>
     </div>

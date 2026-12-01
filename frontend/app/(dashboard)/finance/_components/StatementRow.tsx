@@ -12,7 +12,17 @@ import { ReverseEntryDialog } from "./ReverseEntryDialog";
  * Um lançamento do extrato, como linha de lista (sem tabela, sem rolagem lateral): data, descrição com uma linha de apoio
  * (condomínio quando há vários, sub-conta, unidade, nº) e o valor. Usada no extrato e nos lotes do lançamento manual. O resto (modelo, competência, lote) fica no `title`, ao passar o mouse.
  */
-export function StatementRow({ entry, showCondominium = false }: { entry: CurrentAccountEntry; /** O lote reúne vários condomínios: a linha de apoio começa pelo nome do condomínio. */ showCondominium?: boolean }) {
+export function StatementRow({
+  entry,
+  showCondominium = false,
+  actions,
+}: {
+  entry: CurrentAccountEntry;
+  /** O lote reúne vários condomínios: a linha de apoio começa pelo nome do condomínio. */
+  showCondominium?: boolean;
+  /** As ações da linha no lugar do estorno de sempre (a página do lote oferece também editar e apagar). */
+  actions?: React.ReactNode;
+}) {
   const isReversal = entry.reversal_of !== null;
   const note = [entry.is_reversed ? "Estornado" : null, isReversal ? "Estorno" : null].filter(Boolean).join(" · ");
   const origin = BATCH_ORIGINS.find((item) => item.value === entry.batch_origin)?.label ?? entry.batch_origin;
@@ -48,7 +58,7 @@ export function StatementRow({ entry, showCondominium = false }: { entry: Curren
         <p className={cn("whitespace-nowrap text-body font-medium tabular-nums", isCredit && !entry.is_reversed && "text-success")}>
           {isCredit ? "+" : "−"} {brl(entry.amount)}
         </p>
-        <RowActions>{!entry.is_reversed && !isReversal && <ReverseEntryDialog entry={entry} />}</RowActions>
+        <RowActions>{actions ?? (!entry.is_reversed && !isReversal && <ReverseEntryDialog entry={entry} />)}</RowActions>
       </div>
     </li>
   );
