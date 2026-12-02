@@ -49,9 +49,9 @@ This Next.js version has breaking changes: check `node_modules/next/dist/docs/` 
 | Condominiums | `/condominiums` | registry: identification, address, fee contract, billing rules, late-interest rates, apportionment criteria, Google map under the address (needs `GOOGLE_MAPS_EMBED_KEY`, otherwise a link) |
 | Blocks, Units, Sub-contas | `/condominiums/...` | sub-screens of a condominium; a unit has owners/tenants and a fraction per apportionment criterion; sub-contas are picked from the administradora's catalog |
 | Persons | `/condominiums/persons` | individuals (CPF) and legal entities (CNPJ) |
-| Events | `/condominiums/events` | event code + name used in launches |
-| Billing | `/billing/*` | Inclusão de valores (launches), Planos, Boleto extra, Documentos (issued boletos), Execuções (monthly issuance runs, **Emitir mês**) |
-| Finance | `/finance/*` | Contas a pagar (with *baixa*), Extrato (current account, reversal), Lançamento manual, Conta da imobiliária, Catálogo de sub-contas |
+| Events | `/condominiums/events` | event code + name used in launches (Conta corrente menu) |
+| Billing | `/billing/*` | Financeiro menu: Inclusão de valores (launches), Planos, Boleto extra, Documentos (issued boletos), Execuções (monthly issuance runs, **Emitir mês**) |
+| Finance | `/finance/*` | Contas a pagar (with *baixa*; Financeiro menu); Extrato (current account, reversal), Lançamento manual, Conta da imobiliária, Catálogo de sub-contas (Conta corrente menu) |
 | Reports | `/reports` | Inadimplência and Prestação de contas, both with PDF; two more are "Em breve" |
 | Help assistant | header button | `features/assistant.md` |
 | Public site | `/`, `/features`, `/how-it-works`, `/contato` | `features/marketing.md` |

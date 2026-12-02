@@ -92,7 +92,7 @@ export function CostCenterForm({
               options={catalogOptions}
               hint={
                 catalogOptions.length === 0
-                  ? "Não há sub-contas livres no catálogo para este condomínio. Cadastre-as em Financeiro → Catálogo de sub-contas."
+                  ? "Não há sub-contas livres no catálogo para este condomínio. Cadastre-as em Conta corrente → Catálogo de sub-contas."
                   : undefined
               }
             />

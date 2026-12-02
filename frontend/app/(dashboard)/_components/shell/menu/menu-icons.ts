@@ -1,5 +1,8 @@
 import {
+  Banknote,
+  BookOpen,
   Building2,
+  Calculator,
   CirclePlus,
   DoorOpen,
   FileText,
@@ -13,6 +16,9 @@ import {
   Percent,
   Play,
   Receipt,
+  Scale,
+  ShieldCheck,
+  TrendingDown,
   Users,
   Wallet,
 } from "lucide-react";
@@ -34,12 +40,17 @@ export const ITEM_ICONS: Record<MenuIcon, LucideIcon> = {
   play: Play,
   landmark: Landmark,
   plus: CirclePlus,
+  calculator: Calculator,
+  "trending-down": TrendingDown,
+  scale: Scale,
+  banknote: Banknote,
+  shield: ShieldCheck,
 };
 
 export const MODULE_ICONS: Record<AppModule["icon"], LucideIcon> = {
   dashboard: LayoutDashboard,
   building: Building2,
   wallet: Wallet,
-  receipt: Receipt,
+  ledger: BookOpen,
   users: Users,
 };

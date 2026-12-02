@@ -11,7 +11,7 @@ import { useAssistantOpen } from "@/components/assistant/use-assistant-open";
 import { Brand } from "@/components/brand/Brand";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { activeModule, APP_MODULES, isItemActive, type ModuleKey } from "@/lib/navigation/module-menu";
+import { activeModule, APP_MODULES, isItemActive, MENU_ITEMS, type ModuleKey } from "@/lib/navigation/module-menu";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./LogoutButton";
 import { ITEM_ICONS, MODULE_ICONS } from "./menu-icons";
@@ -70,7 +70,7 @@ export function MobileMenu() {
                 return (
                   <Link
                     key={appModule.key}
-                    href={appModule.href ?? appModule.prefix}
+                    href={appModule.href ?? appModule.prefixes[0]}
                     onClick={close}
                     aria-current={isCurrent ? "page" : undefined}
                     className={rowClass(isCurrent)}
@@ -109,7 +109,7 @@ export function MobileMenu() {
                           )}
                           {group.items.map((item) => {
                             const ItemIcon = ITEM_ICONS[item.icon];
-                            const isActive = isItemActive(item, group.items, pathname);
+                            const isActive = isItemActive(item, MENU_ITEMS, pathname);
                             return (
                               <Link
                                 key={`${group.title}-${item.label}`}
