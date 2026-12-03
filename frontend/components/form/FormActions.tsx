@@ -13,7 +13,9 @@ import { FormErrorSummary } from "./FormErrorSummary";
  * Barra de ações no rodapé, sólida e sem enfeite, fixa rente à borda de baixo da tela, sobre o conteúdo que rola: à esquerda o aviso de alterações
  * não salvas (só texto), na edição o Excluir logo antes dele, à direita as ações extras (Cancelar…) e o Salvar, com o estado de envio. Colada na borda
  * ela tem só os cantos de cima arredondados; ao chegar ao fim do formulário e se soltar, fica toda arredondada, como os cartões das seções. O resumo de erros
- * fica acima.
+ * fica acima. De `lg` até antes de `xl` o índice de seções do formulário é uma barra no topo e a página inteira é do formulário, até o canto de baixo à direita onde
+ * flutua o botão Ajuda (`data-assistant-trigger`, 92 px de largura a 32 px da borda): ali a barra guarda esse canto livre (`pr-28`), para o botão não cobrir o Salvar. Do `xl` em diante
+ * o índice é uma coluna à direita e a barra já termina antes do botão; sem o botão (celular, ou o assistente desligado) ela usa a largura toda.
  */
 export function FormActions({
   isSubmitting,
@@ -55,7 +57,7 @@ export function FormActions({
       <div ref={barRef} className="sticky -bottom-px z-10">
         <div
           className={cn(
-            "flex flex-wrap items-center gap-x-4 gap-y-2 bg-card px-4 py-3 shadow-float transition-[border-radius] duration-200",
+            "flex flex-wrap items-center gap-x-4 gap-y-2 bg-card px-4 py-3 shadow-float transition-[border-radius] duration-200 lg:max-xl:group-has-[[data-assistant-trigger]]/shell:pr-28",
             released ? "rounded-card" : "rounded-t-card"
           )}
         >
