@@ -24,6 +24,7 @@ import {
 import type { CurrentAccountEntry } from "@/lib/api/generated/models";
 import { applyServerErrors } from "@/lib/errors/form-errors";
 import { brl, todayIso } from "@/lib/format/format";
+import { invalidateEntryBatches } from "@/lib/query/entry-batches";
 import {
   reverseEntrySchema,
   type ReverseEntryFormInput,
@@ -51,6 +52,7 @@ export function ReverseEntryDialog({ entry }: { entry: CurrentAccountEntry }) {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getCurrentAccountEntriesListQueryKey() });
           queryClient.invalidateQueries({ queryKey: getCurrentAccountsListQueryKey() });
+          invalidateEntryBatches(queryClient);
           toast.success("Lançamento estornado.");
           reset({ reason: "", reversal_date: todayIso() });
           setOpen(false);

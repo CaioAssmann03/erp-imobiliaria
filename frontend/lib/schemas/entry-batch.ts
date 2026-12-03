@@ -1,6 +1,8 @@
 import { z } from "zod";
 
+import type { CurrentAccountEntry } from "../api/generated/models";
 import type { EntryBatchKey } from "../finance/entry-batch-workspace.ts";
+import { moneyFromApi } from "../format/masks";
 import { dateField, decimalField, enumField, intField, optionalText, requiredText } from "./fields";
 
 const MAX_MONEY = 9_999_999_999.99; // numeric(12, 2)
@@ -84,6 +86,46 @@ export const entryLineToPayload = (
   kind: line.kind,
   amount: line.amount,
   ...(line.description ? { description: line.description } : {}),
+});
+
+/** Mais lançamentos num lote que já existe: as mesmas linhas do lote novo, sem o dia e o número (o lote já os tem). */
+export const addEntriesSchema = z.object({
+  lines: z.array(entryLineSchema).min(1, "Adicione ao menos um lançamento"),
+});
+
+export type AddEntriesFormInput = z.input<typeof addEntriesSchema>;
+export type AddEntriesFormOutput = z.output<typeof addEntriesSchema>;
+
+/** O que se muda num lançamento manual: tipo, valor, modelo, sub-conta (pelo item do catálogo) e descrição. O condomínio, o lote e o dia não mudam. */
+export const entryEditSchema = z.object({
+  kind: enumField(ENTRY_KINDS.map((item) => item.value) as [string, ...string[]]),
+  amount: decimalField("Valor", { min: 0.01, max: MAX_MONEY }).refine((value) => value !== undefined, "Informe o valor"),
+  entry_template: z.string().min(1, "Selecione o modelo de lançamento"),
+  catalog_item: z.string().min(1, "Selecione a sub-conta"),
+  description: optionalText("A descrição", 255),
+});
+
+export type EntryEditFormInput = z.input<typeof entryEditSchema>;
+export type EntryEditFormOutput = z.output<typeof entryEditSchema>;
+
+/** O formulário de edição começa no que o lançamento tem hoje (a sub-conta pelo item do catálogo dela). */
+export const entryEditDefaults = (
+  entry: Pick<CurrentAccountEntry, "kind" | "amount" | "entry_template" | "cost_center_catalog_item" | "description">
+): EntryEditFormInput => ({
+  kind: entry.kind,
+  amount: moneyFromApi(entry.amount),
+  entry_template: entry.entry_template,
+  catalog_item: entry.cost_center_catalog_item,
+  description: entry.description ?? "",
+});
+
+/** Corpo do PATCH: a descrição vazia vai como vazia, e o servidor a troca pelo nome do modelo. */
+export const entryEditToPayload = (values: EntryEditFormOutput): Record<string, unknown> => ({
+  kind: values.kind,
+  amount: values.amount,
+  entry_template: values.entry_template,
+  catalog_item: values.catalog_item,
+  description: values.description ?? "",
 });
 
 /** Motivo e data do estorno de um lançamento. */
