@@ -9,7 +9,6 @@ import {
   currentAccountsList,
   getCurrentAccountEntriesListQueryKey,
   getCurrentAccountsListQueryKey,
-  getEntryBatchesListQueryKey,
   useCurrentAccountsCreate,
   useEntryBatchesCreate,
   useEntryBatchesPostEntries,
@@ -17,6 +16,7 @@ import {
 import type { BatchEntryLine, CurrentAccount, EntryBatch } from "@/lib/api/generated/models";
 import { applyServerErrors, formFieldName } from "@/lib/errors/form-errors";
 import { entryBatchUrl } from "@/lib/finance/entry-batch-workspace";
+import { invalidateEntryBatches } from "@/lib/query/entry-batches";
 import {
   entryBatchToPayload,
   entryLineToPayload,
@@ -72,7 +72,7 @@ export function useEntriesBatchSubmit(setError: UseFormSetError<EntriesBatchForm
 
       queryClient.invalidateQueries({ queryKey: getCurrentAccountEntriesListQueryKey() });
       queryClient.invalidateQueries({ queryKey: getCurrentAccountsListQueryKey() });
-      queryClient.invalidateQueries({ queryKey: getEntryBatchesListQueryKey() });
+      invalidateEntryBatches(queryClient);
       toast.success(entries.length === 1 ? "Lançamento registrado." : `${entries.length} lançamentos registrados.`);
       router.push(entryBatchUrl(batchId.current));
     } catch (error) {

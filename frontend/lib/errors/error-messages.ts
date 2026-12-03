@@ -193,12 +193,18 @@ export const ERROR_MESSAGES: Record<ErrorCodeEnum, string> = {
   "current_account_entry.account_payable.other_condominium": "A conta a pagar pertence a outro condomínio.",
   "current_account_entry.amount.not_positive": "O valor deve ser maior que zero.",
   "current_account_entry.batch.other_company": "O lote pertence a outra empresa.",
+  "current_account_entry.change.already_deleted": "Este lançamento já foi apagado.",
+  "current_account_entry.change.already_reversed": "Um lançamento estornado não pode ser editado nem apagado.",
+  "current_account_entry.change.is_a_reversal": "Um estorno não pode ser editado nem apagado.",
+  "current_account_entry.change.not_manual":
+    "Só um lançamento manual pode ser editado ou apagado; os automáticos se desfazem com o estorno.",
   "current_account_entry.competence_month.not_first_day": "A competência deve ser o primeiro dia do mês.",
   "current_account_entry.cost_center.inactive": "O centro de custo está inativo.",
   "current_account_entry.cost_center.other_condominium": "O centro de custo pertence a outro condomínio.",
   "current_account_entry.current_account.other_company": "A conta corrente pertence a outra empresa.",
   "current_account_entry.deletion_not_allowed":
-    "Um lançamento nunca é excluído: estorne-o com um lançamento oposto.",
+    "Um lançamento é apagado só pela tela de lançamentos, que também acerta o saldo.",
+  "current_account_entry.entry_date.not_the_batch_date": "Um lançamento manual tem a data do lote.",
   "current_account_entry.entry_template.inactive": "O modelo de lançamento está inativo.",
   "current_account_entry.entry_template.other_condominium":
     "O modelo de lançamento pertence a outro condomínio.",
@@ -213,12 +219,16 @@ export const ERROR_MESSAGES: Record<ErrorCodeEnum, string> = {
     "O estorno deve ter o tipo oposto ao do lançamento estornado.",
   "current_account_entry.unit.other_condominium": "A unidade pertence a outro condomínio.",
   "current_account_entry.update_not_allowed":
-    "Um lançamento nunca é alterado: estorne-o com um lançamento oposto.",
+    "Um lançamento é alterado só pela tela de lançamentos, que também acerta o saldo.",
   does_not_exist: "Seleção inválida.",
   empty: "Campo obrigatório.",
+  "entry_batch.batch_date.immutable": "A data de um lote não muda.",
   "entry_batch.cash_number.not_allowed": "Um lote de banco não tem número de caixa.",
   "entry_batch.cash_number.required": "Informe o número do caixa para um lote de caixa ou caixa extra.",
   "entry_batch.deletion.has_entries": "Um lote com lançamentos não pode ser excluído.",
+  "entry_batch.number.duplicate_in_month": "Já existe um lote com esse número neste mês.",
+  "entry_batch.number.immutable": "O número de um lote não muda.",
+  "entry_batch.number.not_positive": "O número do lote deve ser maior que zero.",
   "entry_template.admin_fee_incidence_percentage.out_of_range":
     "O percentual deve ficar entre 0 e 100.",
   "entry_template.cost_center.immutable":

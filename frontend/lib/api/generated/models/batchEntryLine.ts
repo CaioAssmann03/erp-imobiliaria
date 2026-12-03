@@ -9,20 +9,20 @@ import type { EntryKindEnum } from './entryKindEnum.ts';
 
 /**
  * One line of a batch: the same manual entry, its batch coming from the URL (`context["batch"]`).
+ *
+ * The line has no date nor competence: the entry takes the batch's day and the first day of its month.
  */
 export interface BatchEntryLine {
   current_account: string;
   entry_template: string;
-  cost_center: string;
+  cost_center?: string;
+  catalog_item?: string;
   /** @nullable */
   unit?: string | null;
-  entry_date: string;
-  /** First day of the month the entry refers to */
-  competence_month: string;
   kind: EntryKindEnum;
   /** @pattern ^-?\d{0,10}(?:\.\d{0,2})?$ */
   amount: string;
   /** @maxLength 255 */
-  description: string;
+  description?: string;
   justification?: string;
 }
