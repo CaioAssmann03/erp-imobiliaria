@@ -13,7 +13,8 @@ import { useAssistantOpen } from "./use-assistant-open";
  * O assistente de ajuda do ERP: um botão escuro com a palavra "Ajuda" no canto inferior direito da tela (só de `lg` para cima: no celular ele
  * não aparece, para não atrapalhar, e a linha "Ajuda" do menu lateral, `MobileMenu`, abre a mesma janela) e, ao clicar, o painel encaixado na lateral direita, com a altura inteira da tela, por cima do botão. Só
  * existe para quem está logado (não há assistente nas páginas públicas) e a pessoa pode desligá-lo em Configurações → Assistente
- * (`useAssistantEnabled`): desligado, nem o botão nem a janela são desenhados.
+ * (`useAssistantEnabled`): desligado, nem o botão nem a janela são desenhados. O botão leva `data-assistant-trigger`: com ele na tela, a barra de `FormActions` deixa livre o
+ * canto dele (de `lg` até antes de `xl`, onde o formulário ocupa a largura toda), senão o botão cobriria o Salvar.
  */
 export function AssistantChat() {
   const [isEnabled] = useAssistantEnabled();
@@ -37,6 +38,7 @@ export function AssistantChat() {
       <button
         ref={triggerRef}
         type="button"
+        data-assistant-trigger
         aria-expanded={isOpen}
         aria-label={isOpen ? ASSISTANT_COPY.close : ASSISTANT_COPY.open}
         onClick={() => (isOpen ? close() : setIsOpen(true))}
