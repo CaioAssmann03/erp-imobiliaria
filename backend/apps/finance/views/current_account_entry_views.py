@@ -29,11 +29,13 @@ from ..serializers import (
     UnitSheetSerializer,
     AccountabilityReportSerializer,
     CurrentAccountEntrySerializer,
+    EntryChangeSerializer,
     ReverseEntrySerializer,
 )
 from ..services.build_accountability_report import AccountabilityPages, AccountabilityReport, build_accountability_report
 from ..services.build_administration_fee_report import AdministrationFeeReport, build_administration_fee_report
 from ..services.build_unit_sheet import UnitSheet, build_unit_sheet
+from ..services.delete_entry import delete_entry
 from ..services.render_administration_fee_pdf import render_administration_fee_pdf
 from ..services.render_unit_sheet_pdf import render_unit_sheet_pdf
 from ..services.render_accountability_pdf import render_accountability_pdf
@@ -49,7 +51,8 @@ class CurrentAccountEntryViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet[CurrentAccountEntry],
 ):
-    """The statement: newest entries first (by registry). They are never changed or deleted, only reversed."""
+    """The statement: newest entries first (by registry). A manual entry can be changed or deleted (a deleted one
+    leaves the statement and the balance, its row stays); an automatic one, a reversal and a reversed entry are only reversed."""
 
     queryset = CurrentAccountEntry.objects.select_related(
         "current_account__condominium", "batch", "entry_template", "cost_center", "unit", "reversal"
@@ -58,6 +61,26 @@ class CurrentAccountEntryViewSet(
     filter_backends = (DjangoFilterBackend, QuerySearchFilter)
     search_fields = ("description",)
     filterset_class = CurrentAccountEntryFilter
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    @extend_schema(
+        request=EntryChangeSerializer,
+        responses=CurrentAccountEntrySerializer,
+        operation_id="current_account_entries_partial_update",
+    )
+    def partial_update(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Change a manual entry: its kind, amount, template, sub-conta and description; the account's balance moves by the difference."""
+        entry = self.get_object()
+        serializer = EntryChangeSerializer(entry, data=request.data, partial=True, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        changed = serializer.save()
+        return Response(self.get_serializer(changed).data)
+
+    @extend_schema(responses={status.HTTP_204_NO_CONTENT: None}, operation_id="current_account_entries_destroy")
+    def destroy(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Delete a manual entry: it is marked as deleted, leaves the statement, the reports and the balance, and its registry number stays."""
+        delete_entry(self.get_object())
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(
         request=ReverseEntrySerializer,

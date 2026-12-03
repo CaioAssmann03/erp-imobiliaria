@@ -98,12 +98,20 @@ def entry_template(cost_center: CostCenter):  # type: ignore[no-untyped-def]
 def make_entry(  # type: ignore[no-untyped-def]
     company, current_account, entry_batch, entry_template, cost_center, staff_user
 ):
-    """Build (not save) a valid ledger entry; pass keyword overrides to change a field."""
+    """Build (not save) a valid ledger entry; pass keyword overrides to change a field.
+
+    A manual entry takes the day of its batch (spec 073): asking for another `entry_date` without a `batch` puts the
+    entry in the bank batch of that day.
+    """
     import datetime
     from decimal import Decimal
     from typing import Any
 
-    from ..models import CurrentAccountEntry
+    from ..models import CurrentAccountEntry, EntryBatch
+
+    def batch_of_the_day(day: datetime.date | str) -> EntryBatch:
+        batch, _ = EntryBatch.objects.get_or_create(company=entry_batch.company, batch_date=day, origin="bank")
+        return batch
 
     def build(**overrides: Any) -> CurrentAccountEntry:
         values: dict[str, Any] = {
@@ -121,6 +129,10 @@ def make_entry(  # type: ignore[no-untyped-def]
             "created_by": staff_user,
         }
         values.update(overrides)
+        day = values["entry_date"]
+        day = datetime.date.fromisoformat(day) if isinstance(day, str) else day
+        if "batch" not in overrides and day != entry_batch.batch_date:
+            values["batch"] = batch_of_the_day(day)
         return CurrentAccountEntry(**values)
 
     return build

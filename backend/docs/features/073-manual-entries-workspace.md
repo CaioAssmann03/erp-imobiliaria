@@ -33,6 +33,7 @@ None.
 | 2026-11-26 | The list of batches stays under the two fields, narrowed by the typed date (and by the origin filter); the condominium scope leaves the screen (the API filter stays) | agent, confirmed by the user on 2026-11-28 |
 | 2026-11-26 | Editing changes the **kind, amount, template, sub-conta and description**; not the condominium, the batch or the date (to move an entry: delete it and post it again) | agent, confirmed by the user on 2026-11-28 |
 | 2026-11-26 | An entry that has a reversal, that is a reversal, or is already deleted cannot be edited or deleted (the reversal pair would stop matching) | agent, confirmed by the user on 2026-11-28 |
+| 2026-12-01 | The audit log records every **change and deletion** of a manual entry, not its **creation**: the ledger is the table that grows most and the row already says who created it and when (`created_by`, `created_at`, `registry`) | agent, to be confirmed |
 | 2026-11-28 | `number` is **optional** on `POST /api/entry-batches/`: left out, the batch takes the next free number (the one after the highest of the company in the month of the batch's date, under a lock on the company row), which is how the batches of the automatic postings (a paid account payable, a paid boleto) are numbered; so the screen of today keeps working until the new one lands. The new screen always sends the typed number | agent, to be confirmed |
 | 2026-12-02 | The batch number **restarts every month**: lote 1 of 01/12/2026 and lote 1 of 01/11/2026 are two batches, and the same number in another month never interferes. The number is unique in the **company and the month of the batch's date** (not in the whole company), several batches may share a day (each with its own number), and the screen looks a typed number up in the month of the typed date | the user |
 
@@ -45,10 +46,10 @@ The staff post entries in batches the way the administradora already works: a da
 - [ ] R5 — A line of the form has condominium, template, sub-conta, kind, amount and description only. The server sets `entry_date` (the batch's) and `competence_month` (the first day of its month) for a manual entry; a blank description becomes the template's name
 - [ ] R6 — Condominium, template and sub-conta accept the number typed or the name chosen, with the **full name visible**; the sub-conta field lists the **catalog** of the administradora (spec 053), starts as the **Conta Normal** and does **not** follow the template; typing another number picks that catalog sub-conta
 - [ ] R7 — A batch takes entries at any time, of any condominiums and in any quantity: the batch page has **Adicionar lançamentos** (the existing `POST /api/entry-batches/{id}/entries/`)
-- [ ] R8 — A manual entry can be **edited** (`PATCH /api/current-account-entries/{id}/`: kind, amount, template, sub-conta, description); the account's balance moves by the difference in the same transaction
-- [ ] R9 — A manual entry can be **deleted** (`DELETE /api/current-account-entries/{id}/`): it is marked as deleted, leaves the balance, the statement and the reports, and keeps its registry number
-- [ ] R10 — Only a manual entry that is not deleted, has no reversal and is not a reversal can be edited or deleted; anything else is a coded 400 and the reversal is the way
-- [ ] R11 — Every edit and every deletion is in the audit log with the actor: `CurrentAccountEntry` leaves `AUDIT_EXEMPT` and is audited
+- [x] R8 — A manual entry can be **edited** (`PATCH /api/current-account-entries/{id}/`: kind, amount, template, sub-conta, description); the account's balance moves by the difference in the same transaction
+- [x] R9 — A manual entry can be **deleted** (`DELETE /api/current-account-entries/{id}/`): it is marked as deleted, leaves the balance, the statement and the reports, and keeps its registry number
+- [x] R10 — Only a manual entry that is not deleted, has no reversal and is not a reversal can be edited or deleted; anything else is a coded 400 and the reversal is the way
+- [x] R11 — Every edit and every deletion is in the audit log with the actor: `CurrentAccountEntry` leaves `AUDIT_EXEMPT` and is audited
 - [ ] R12 — The batch page lists the entries with **Editar**, **Apagar** (confirmed) and **Estornar** (as today), and says what it is when a button is missing (an automatic entry, a reversed one)
 - [ ] R13 — The line carries the **catalog sub-conta** (`catalog_item`); posting finds or creates the condominium's own sub-conta for it (idempotent, one per condominium and item), so a sub-conta needs no activation and the statement shows it with the posted value; an inactive item or another company's is refused
 - [ ] R14 — Every condominium has the **Conta Normal**: created with the condominium (`create_condominium`) and, for the ones that exist, by a data migration
@@ -60,7 +61,7 @@ The staff post entries in batches the way the administradora already works: a da
 | `finance.CurrentAccountEntry` | soft delete | `SoftDeleteMixin` (`deleted_at`): `objects` hides the deleted ones, `all_objects` shows them; `delete()` stays refused (a deletion goes through `delete_entry`); `save()` of a saved entry stays refused except through `update_entry` |
 | `finance.CurrentAccountEntryRules` | rules | a manual entry's `entry_date` equals its batch's `batch_date`; new `EntryChangeRules`: only `origin=manual`, no `reversal_of`, no `reversal`, not deleted (coded errors) |
 | `finance.CostCenter` | created on use | `ensure_cost_center(condominium, catalog_item)`: finds the condominium's sub-conta of that item or creates it (unique `(condominium, catalog_item)` already exists); `create_condominium` creates the Conta Normal; a data migration adds it to the existing condominiums |
-| `core.audit` | exemption removed | `finance.CurrentAccountEntry` is registered in `finance/audit.py` and leaves `AUDIT_EXEMPT` |
+| `core.audit` | exemption removed | `finance.CurrentAccountEntry` is registered in `finance/audit.py` and leaves `AUDIT_EXEMPT`; its creation is written inside `without_audit_log()` (only changes and deletions are logged) |
 
 ## A — Approach
 - **The number is the key of a batch inside its month** and the date is a property that cannot change: the screen looks the number up in the month of the typed date (`?number=&month=`), compares the days and either opens the batch or the form for a new one. No endpoint is needed for "open or create".
@@ -116,15 +117,15 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 |---|---|
 | R1 | `frontend/tests/entry-batch-workspace.test.mjs` (the opening decision from a typed date and number); the column was driven in a browser |
 | R2 | `apps/finance/tests/test_entry_batch_number.py` (unique in the month and free in another month, year or company; the next number of the month; never changes; the migration numbers each month from 1; `?number=` and `?month=`) |
-| R3 | `apps/finance/tests/test_entry_batch_number.py::test_the_date_of_a_batch_never_changes` and `test_current_account_entry.py::test_a_manual_entry_takes_the_date_of_its_batch`; the message of another day: frontend test |
+| R3 | `apps/finance/tests/test_entry_batch_number.py::test_the_date_of_a_batch_never_changes` and `test_current_account_entry.py::test_a_new_manual_entry_has_the_date_of_its_batch`; the message of another day: frontend test |
 | R4 | `frontend/tests/entry-batch-workspace.test.mjs`; the form was driven in a browser |
 | R5 | `apps/finance/tests/test_batch_entries_api.py::test_the_server_sets_the_date_the_competence_and_the_description` |
 | R6 | `frontend/tests/entry-batch-workspace.test.mjs` (the default is the Conta Normal; a typed number picks the catalog item); typing and full names driven in a browser |
 | R7 | `apps/finance/tests/test_batch_entries_api.py::test_a_batch_takes_more_entries_later_from_other_condominiums`; the page driven in a browser |
 | R8 | `apps/finance/tests/test_update_entry.py` (balance difference, fields, company scoping) |
 | R9 | `apps/finance/tests/test_delete_entry.py` (leaves balance, statement and reports; the registry number stays; `recalculated_balance` matches) |
-| R10 | `apps/finance/tests/test_update_entry.py::test_automatic_reversed_and_deleted_entries_are_refused` |
-| R11 | `apps/finance/tests/test_update_entry.py::test_the_change_and_the_deletion_are_audited`; `apps/core/tests/infrastructure/test_audit_trail.py` |
+| R10 | `apps/finance/tests/test_update_entry.py` (`test_an_automatic_entry_is_refused`, `test_a_reversal_is_refused`, `test_a_reversed_entry_is_refused`, `test_a_deleted_entry_is_refused`) and `test_delete_entry.py` (the same refusals through the API) |
+| R11 | `apps/finance/tests/test_update_entry.py::test_the_change_is_in_the_audit_log_with_the_actor` and `test_delete_entry.py::test_the_deletion_is_in_the_audit_log_with_the_actor`; `apps/core/tests/infrastructure/test_audit_trail.py` |
 | R12 | none automated: the batch page driven in a browser (a written gap) |
 | R13 | `apps/finance/tests/test_ensure_cost_center.py` (created once, found the second time, inactive and other-company items refused) and `test_batch_entries_api.py::test_a_manual_entry_creates_the_condominium_sub_conta_of_the_catalog_item` |
 | R14 | `apps/condominiums/tests/test_conta_normal.py` (a new condominium has it; the migration gives it to the existing ones) |

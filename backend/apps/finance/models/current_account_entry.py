@@ -1,5 +1,6 @@
 import datetime
-from collections.abc import Collection
+from collections.abc import Collection, Iterator
+from contextlib import contextmanager
 from decimal import Decimal
 from typing import Any, Self, final, override
 
@@ -8,11 +9,12 @@ from django.db import models
 from django.db.models import Func, Q, Value
 
 from apps.condominiums.models import Unit
-from apps.core.models import Company
+from apps.core.infrastructure.audit import without_audit_log
+from apps.core.models import Company, SoftDeleteManager, SoftDeleteMixin
 from apps.core.models.base import BaseModel
 from apps.finance.errors import CurrentAccountEntryError
 from apps.finance.models.querysets import CurrentAccountEntryQuerySet
-from apps.finance.models.rules import CurrentAccountEntryRules
+from apps.finance.models.rules import CurrentAccountEntryRules, EntryChangeRules
 from apps.finance.validators import validate_positive_amount
 
 from .account_payable import AccountPayable
@@ -25,8 +27,13 @@ REGISTRY_SEQUENCE = "current_account_entry_registry_seq"
 
 
 @final
-class CurrentAccountEntry(BaseModel):
-    objects = CurrentAccountEntryQuerySet.as_manager()
+class CurrentAccountEntry(SoftDeleteMixin, BaseModel):
+    """A line of a current account. A manual entry can be changed or deleted (spec 073) only through the services
+    `update_entry` and `delete_entry`, which move the account's balance with it; a deleted entry keeps its row and its
+    registry number and leaves `objects` (the statement, the reports, the balance), `all_objects` still shows it."""
+
+    objects = SoftDeleteManager.from_queryset(CurrentAccountEntryQuerySet)()
+    all_objects = CurrentAccountEntryQuerySet.as_manager()
 
     class Kind(models.TextChoices):
         CREDIT = ("credit", "Credit")
@@ -63,7 +70,8 @@ class CurrentAccountEntry(BaseModel):
     amount = models.DecimalField(
         max_digits=12, decimal_places=2, validators=[validate_positive_amount]
     )
-    description = models.CharField(max_length=255)
+    # Left blank, it becomes the name of the entry template when the entry is saved (spec 073): the template already says what the entry is.
+    description = models.CharField(max_length=255, blank=True)
     # The reason of a reversal, required then (spec 039); a manual entry no longer needs one, and an old one keeps its own.
     justification = models.TextField(blank=True)
 
@@ -254,15 +262,39 @@ class CurrentAccountEntry(BaseModel):
         # on every validation (a statement with holes).
         super().validate_unique(exclude={*(exclude or ()), "registry"})
 
+    # The two services that change a saved entry save inside `unlocked_for_change()`; everywhere else it is refused.
+    _changes_unlocked = False
+
+    @contextmanager
+    def unlocked_for_change(self) -> Iterator[None]:
+        self._changes_unlocked = True
+        try:
+            yield
+        finally:
+            self._changes_unlocked = False
+
+    def validate_changeable(self) -> None:
+        """Raise a coded `ValidationError` unless the entry may be changed or deleted (a manual one still standing)."""
+        EntryChangeRules(self).validate()
+
     @override
     def clean(self) -> None:
+        if not self._state.adding:
+            self.validate_changeable()
         CurrentAccountEntryRules(self).validate()
 
     @override
     def save(self, *args: Any, **kwargs: Any) -> None:
-        if not self._state.adding:
+        if not self._state.adding and not self._changes_unlocked:
             raise CurrentAccountEntryError.UPDATE_NOT_ALLOWED.to_validation_error()
-        super().save(*args, **kwargs)
+        if not self.description.strip():
+            self.description = self.entry_template.name[:255]
+        if not self._state.adding:
+            super().save(*args, **kwargs)
+            return
+        # Its creation is its own record (`created_by`, `created_at`, `registry`): only a change or a deletion is logged.
+        with without_audit_log():
+            super().save(*args, **kwargs)
 
     @override
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:

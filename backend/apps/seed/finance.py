@@ -109,16 +109,16 @@ def create_demo_finance(context: SeedContext) -> None:
 
 
 def clear_demo_finance(condominiums: "models.QuerySet[Condominium]") -> None:
-    """Remove the finance records of the demo (entries are deleted by queryset: they are never edited by hand)."""
+    """Remove the finance records of the demo (entries are removed for good by queryset, the deleted ones too)."""
     supplier_persons = Person.all_objects.filter(
         people_legal__cnpj__in=demo_supplier_documents()
     )
     suppliers = Supplier.all_objects.filter(person__in=supplier_persons)
     accounts = CurrentAccount.objects.filter(condominium__in=condominiums)
-    entries = CurrentAccountEntry.objects.filter(current_account__in=accounts)
+    entries = CurrentAccountEntry.all_objects.filter(current_account__in=accounts)
     batch_ids = list(entries.values_list("batch_id", flat=True).distinct())
-    _ = entries.filter(reversal_of__isnull=False).delete()
-    _ = entries.delete()
+    _ = entries.filter(reversal_of__isnull=False).hard_delete()
+    _ = entries.hard_delete()
     _ = EntryBatch.objects.filter(pk__in=batch_ids, entries__isnull=True).delete()
     _ = AccountPayable.objects.filter(
         Q(supplier__in=suppliers) | Q(condominium__in=condominiums)

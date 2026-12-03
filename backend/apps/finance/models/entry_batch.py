@@ -87,7 +87,8 @@ class EntryBatch(BaseModel):
 
     @override
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
-        if self.entries.exists():
+        # A deleted entry still holds its row (and PROTECTs the batch), so it counts too.
+        if self.entries.model.all_objects.filter(batch=self).exists():
             raise EntryBatchError.DELETION_HAS_ENTRIES.to_validation_error()
         return super().delete(*args, **kwargs)
 

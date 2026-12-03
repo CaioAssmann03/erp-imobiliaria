@@ -17,6 +17,9 @@ from .current_account_entry_serializers import (
     CurrentAccountEntrySerializer as CurrentAccountEntrySerializer,
 )
 from .current_account_entry_serializers import (
+    EntryChangeSerializer as EntryChangeSerializer,
+)
+from .current_account_entry_serializers import (
     ReverseEntrySerializer as ReverseEntrySerializer,
 )
 from .current_account_serializers import (
