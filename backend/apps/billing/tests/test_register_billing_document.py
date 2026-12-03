@@ -102,6 +102,17 @@ def test_charge_carries_document_terms(document: BillingDocument, account: Gatew
     assert payload["daysAfterDueDateToRegistrationCancellation"] == 60
 
 
+def test_charge_description_names_the_condominium_once_and_the_unit(document: BillingDocument, account: GatewayAccount) -> None:
+    gateway = FakeChargeGateway()
+
+    _ = register_billing_document(document, gateway)
+
+    unit = document.unit
+    assert gateway.created_payments[0]["description"] == (
+        f"{unit.condominium.name} - {unit.display_name} - {document.reference_month:%m/%Y}"
+    )
+
+
 def test_customer_is_looked_up_then_created_once(document: BillingDocument, account: GatewayAccount) -> None:
     gateway = FakeChargeGateway()
 

@@ -59,7 +59,7 @@ def _charge_payload(document: BillingDocument, customer_id: str, due_date: date,
         "billingType": "BOLETO",
         "value": float(document.amount),
         "dueDate": due_date.isoformat(),
-        "description": f"{document.unit.condominium.name} - {document.unit} - {document.reference_month:%m/%Y}",
+        "description": f"{document.unit.condominium.name} - {document.unit.display_name} - {document.reference_month:%m/%Y}",
         "externalReference": external_reference,
         "daysAfterDueDateToRegistrationCancellation": settings.ASAAS_REGISTRATION_LIFETIME_BUSINESS_DAYS,
     }
