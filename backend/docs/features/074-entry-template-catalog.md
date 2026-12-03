@@ -1,7 +1,7 @@
 ---
 summary: Spec 074 (draft) — one catalog of entry templates for the whole administradora, each with a unique number and valid for every condominium, replacing the templates that belong to a sub-conta of a condominium; what it changes in the ledger, payables, plans, boletos and billing launches.
 read-when: you change what an entry template is, how it is numbered or chosen, or you touch billing launches, plan items, boleto items or payables that carry a template
-skip-if: the manual entry screen that uses it → features/073-manual-entries-workspace.md; the sub-conta catalog it follows → features/053-cost-center-catalog.md; the ledger → apps/finance.md
+skip-if: the manual entry screen that uses it → features/history.md (spec 073); the sub-conta catalog it follows → features/053-cost-center-catalog.md; the ledger → apps/finance.md
 ---
 # 074 — Entry template catalog
 

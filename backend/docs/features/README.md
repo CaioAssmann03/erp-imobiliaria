@@ -82,11 +82,10 @@ One row per spec; update it in the same change that creates or closes the spec.
 | [070](070-administration-fee-report.md) | Administration fee report (Taxa de administração) | full | in-progress | none |
 | [071](071-unit-sheet-report.md) | Unit sheet report (Ficha da unidade) | full | in-progress | none |
 | [072](072-delinquency-by-unit.md) | Delinquency report by unit (months on request) | lite | in-progress | none |
-| [073](073-manual-entries-workspace.md) | Manual entries workspace | full | in-progress | none |
 | [074](074-entry-template-catalog.md) | Entry template catalog | full | draft | none |
 | [075](075-unit-main-payer-and-legal-collection.md) | Unit: main owner and tenant, legal collection and notes | full | ready | none |
 | [076](076-registered-document-statement.md) | The system's boleto of a registered document | full | in-progress | none |
 | [077](077-cancel-the-boleto.md) | Cancelling the document cancels the boleto | full | in-progress | none |
 | [078](078-discount-and-late-charges-posting.md) | Posting a payment with discount or late charges | full | in-progress | none |
 
-The finished specs (001–029 and 049–051) are condensed in [`history.md`](history.md): their decisions and numbered requirements. A spec that reaches `done` moves there and leaves this table.
+The finished specs (001–029, 049–051 and 073) are condensed in [`history.md`](history.md): their decisions and numbered requirements. A spec that reaches `done` moves there and leaves this table.
