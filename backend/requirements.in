@@ -20,6 +20,7 @@ psycopg2-binary
 PyJWT
 python-dateutil
 redis
+segno
 urllib3
 weasyprint
 whitenoise
