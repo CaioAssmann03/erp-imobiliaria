@@ -4,9 +4,8 @@ import { FormSection } from "@/components/form/FormSection";
 import { FormSkeleton } from "@/components/form/FormSkeleton";
 import { useBillingEntriesList, useBillingEntriesRetrieve } from "@/lib/api/generated";
 import { entryColumnTitle } from "@/lib/billing/billing-entry-payload";
-import { formatCode } from "@/lib/format/format";
 import { MAX_ENTRIES_PER_MONTH } from "@/lib/billing/billing-entry-workspace";
-import { brl, formatMonth } from "@/lib/format/format";
+import { brl, costCenterLabel, formatMonth } from "@/lib/format/format";
 import { throwIfPageError } from "@/lib/query/page-error";
 import { ALLOCATIONS, RECURRENCES } from "@/lib/schemas/billing-entry";
 
@@ -69,7 +68,7 @@ export function BillingEntryView({ entryId }: { entryId: string }) {
             </Fact>
             <Fact label="Início">{formatMonth(entry.start_month)}</Fact>
             {entry.end_month && <Fact label="Último mês">{formatMonth(entry.end_month)}</Fact>}
-            <Fact label="Destino">{entry.event_credits_company ? "Conta da imobiliária" : `(${formatCode(entry.cost_center_code)}) ${entry.cost_center_name}`}</Fact>
+            <Fact label="Destino">{entry.event_credits_company ? "Conta da imobiliária" : costCenterLabel(entry.cost_center_code, entry.cost_center_name)}</Fact>
           </dl>
           <EntryActions entry={entry} title={title} />
         </FormSection>

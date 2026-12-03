@@ -10,7 +10,7 @@ import { FieldRow } from "@/components/form/FormSection";
 import { Button } from "@/components/ui/button";
 import { useBillingEventsList, useCondominiumApportionmentCriteriaList, useCostCentersList } from "@/lib/api/generated";
 import { defaultCostCenterId } from "@/lib/billing/billing-entry-payload";
-import { formatCode } from "@/lib/format/format";
+import { costCenterLabel } from "@/lib/format/format";
 import { maskSignedMoney } from "@/lib/format/masks";
 import { ALLOCATION_HINT, ALLOCATIONS } from "@/lib/schemas/billing-entry";
 import type { ExtraBillingFormInput } from "@/lib/schemas/extra-billing";
@@ -107,7 +107,7 @@ export function ExtraLineFields({ index, condominium, onRemove }: ExtraLineField
             placeholder={condominium ? "Selecione" : "Escolha o condomínio"}
             disabled={!condominium}
             hint="Onde o valor entra no extrato do condomínio quando o boleto é pago."
-            options={costCenterOptions.map((item) => ({ value: item.id, label: `(${formatCode(item.code)}) ${item.name}` }))}
+            options={costCenterOptions.map((item) => ({ value: item.id, label: costCenterLabel(item.code, item.name) }))}
           />
         )}
         <TextField

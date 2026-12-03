@@ -10,7 +10,7 @@ import { FieldRow, FormSection } from "@/components/form/FormSection";
 import { useCondominiumApportionmentCriteriaList, useCostCentersList } from "@/lib/api/generated";
 import { newBillingEntryUrl } from "@/lib/billing/billing-entry-workspace";
 import { defaultCostCenterId, needsApportionmentCriterion, needsInstallments } from "@/lib/billing/billing-entry-payload";
-import { formatCode } from "@/lib/format/format";
+import { costCenterLabel } from "@/lib/format/format";
 import { maskSignedMoney } from "@/lib/format/masks";
 import {
   ALLOCATION_HINT,
@@ -114,7 +114,7 @@ export function EntryAmountSection() {
             required
             placeholder="Selecione"
             hint="Onde o valor entra no extrato do condomínio quando o boleto é pago."
-            options={costCenterOptions.map((item) => ({ value: item.id, label: `(${formatCode(item.code)}) ${item.name}` }))}
+            options={costCenterOptions.map((item) => ({ value: item.id, label: costCenterLabel(item.code, item.name) }))}
           />
         )}
         <TextField
