@@ -9,6 +9,7 @@ from apps.core.infrastructure.dates import month_range
 from apps.core.models import Company
 from apps.core.models.base import BaseModel
 from apps.finance.errors import EntryBatchError
+from apps.finance.models.querysets import EntryBatchQuerySet
 from apps.finance.models.rules import EntryBatchRules
 from apps.finance.validators import validate_positive_batch_number, validate_positive_cash_number
 
@@ -34,6 +35,8 @@ class EntryBatch(BaseModel):
     cash_number = models.PositiveIntegerField(
         null=True, blank=True, validators=[validate_positive_cash_number]
     )
+
+    objects = EntryBatchQuerySet.as_manager()
 
     company_lookup = "company"
 

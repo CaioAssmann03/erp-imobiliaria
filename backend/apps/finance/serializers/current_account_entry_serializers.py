@@ -41,6 +41,7 @@ class CurrentAccountEntrySerializer(ModelRulesMixin, serializers.ModelSerializer
     cost_center_code = serializers.IntegerField(source="cost_center.code", read_only=True)
     cost_center_catalog_item = serializers.UUIDField(source="cost_center.catalog_item_id", read_only=True)
     unit_name = serializers.CharField(source="unit.name", read_only=True, default=None)
+    batch_number = serializers.IntegerField(source="batch.number", read_only=True)
     batch_origin = serializers.CharField(source="batch.origin", read_only=True)
     batch_date = serializers.DateField(source="batch.batch_date", read_only=True)
     is_reversed = serializers.SerializerMethodField()
@@ -56,6 +57,7 @@ class CurrentAccountEntrySerializer(ModelRulesMixin, serializers.ModelSerializer
             "condominium",
             "condominium_name",
             "batch",
+            "batch_number",
             "batch_origin",
             "batch_date",
             "entry_template",
