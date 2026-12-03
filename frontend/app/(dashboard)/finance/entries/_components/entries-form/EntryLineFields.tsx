@@ -7,7 +7,7 @@ import { SearchSelectField, SelectField, TextField } from "@/components/form/fie
 import { FieldRow } from "@/components/form/FormSection";
 import { Button } from "@/components/ui/button";
 import { useCostCenterCatalogList, useEntryTemplatesList } from "@/lib/api/generated";
-import { formatCode } from "@/lib/format/format";
+import { costCenterLabel } from "@/lib/format/format";
 import { maskMoney } from "@/lib/format/masks";
 import { ENTRY_KINDS } from "@/lib/schemas/entry-batch";
 
@@ -88,7 +88,7 @@ export function EntryLineFields({
           required
           placeholder="Digite o número ou o nome"
           className="col-span-2"
-          options={(catalog?.results ?? []).map((item) => ({ value: item.id, label: `${formatCode(item.code ?? 0)} · ${item.name}` }))}
+          options={(catalog?.results ?? []).map((item) => ({ value: item.id, label: costCenterLabel(item.code ?? 0, item.name) }))}
         />
         <SelectField name={`${prefix}.kind`} label="Tipo" required options={ENTRY_KINDS} />
         <TextField

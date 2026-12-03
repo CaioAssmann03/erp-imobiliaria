@@ -27,7 +27,7 @@ import {
 import type { CurrentAccountEntry, PatchedEntryChange } from "@/lib/api/generated/models";
 import { applyServerErrors } from "@/lib/errors/form-errors";
 import { toast } from "@/lib/errors/toast";
-import { formatCode } from "@/lib/format/format";
+import { costCenterLabel } from "@/lib/format/format";
 import { maskMoney } from "@/lib/format/masks";
 import { invalidateEntryBatches } from "@/lib/query/entry-batches";
 import {
@@ -58,9 +58,9 @@ export function EntryEditDialog({ entry }: { entry: CurrentAccountEntry }) {
   const { data: templates } = useEntryTemplatesList({ condominium: entry.condominium, active: true, limit: 100 }, { query: { enabled: open } });
   const { data: catalog } = useCostCenterCatalogList({ active: true, limit: 100 }, { query: { enabled: open } });
   // A sub-conta de hoje entra sempre nas opções (mesmo que o item tenha sido desativado depois), para o campo mostrar o nome dela.
-  const catalogOptions = (catalog?.results ?? []).map((item) => ({ value: item.id, label: `${formatCode(item.code ?? 0)} · ${item.name}` }));
+  const catalogOptions = (catalog?.results ?? []).map((item) => ({ value: item.id, label: costCenterLabel(item.code ?? 0, item.name) }));
   if (!catalogOptions.some((option) => option.value === entry.cost_center_catalog_item)) {
-    catalogOptions.unshift({ value: entry.cost_center_catalog_item, label: `${formatCode(entry.cost_center_code)} · ${entry.cost_center_name}` });
+    catalogOptions.unshift({ value: entry.cost_center_catalog_item, label: costCenterLabel(entry.cost_center_code, entry.cost_center_name) });
   }
   const templateOptions = (templates?.results ?? []).map((item) => ({ value: item.id, label: item.name }));
   if (!templateOptions.some((option) => option.value === entry.entry_template)) {

@@ -1,14 +1,13 @@
 import type { BillingEntry } from "@/lib/api/generated/models";
 import { entryColumnTitle } from "@/lib/billing/billing-entry-payload";
-import { formatCode } from "@/lib/format/format";
 import { billingEntryUrl, type BillingEntriesScope } from "@/lib/billing/billing-entry-workspace";
-import { brl } from "@/lib/format/format";
+import { brl, costCenterInline } from "@/lib/format/format";
 import { RegistryListItem } from "@/components/layout/RegistryList";
 
 /** A linha de baixo de um lançamento: a sub-conta (ou a conta da imobiliária), a parcela e se repete sempre. */
 export function entryDestinationLabel(entry: BillingEntry): string {
   const { installment } = entryColumnTitle(entry);
-  const destination = entry.event_credits_company ? "Conta da imobiliária" : `(${formatCode(entry.cost_center_code)}) ${entry.cost_center_name}`;
+  const destination = entry.event_credits_company ? "Conta da imobiliária" : costCenterInline(entry.cost_center_code, entry.cost_center_name);
   return [destination, installment, entry.recurrence === "always" ? "sempre" : ""].filter(Boolean).join(" · ");
 }
 

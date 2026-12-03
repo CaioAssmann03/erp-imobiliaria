@@ -83,7 +83,7 @@ export function StatementView({ condominiumId }: { condominiumId: string }) {
           <>
             <ul className={cn("transition-opacity", isPlaceholderData && "opacity-60")}>
               {results.map((entry) => (
-                <StatementRow key={entry.id} entry={entry} />
+                <StatementRow key={entry.id} entry={entry} showBatch />
               ))}
             </ul>
             <Pagination page={page} limit={limit} count={data?.count ?? 0} onPageChange={setPage} onLimitChange={setLimit} />

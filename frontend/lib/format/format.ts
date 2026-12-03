@@ -76,6 +76,12 @@ export function formatFileSize(bytes: number): string {
 /** O código de um cadastro (condomínio, evento, sub-conta…) como a equipe o digita: com zeros à esquerda, "0007". */
 export const formatCode = (code: number | undefined, digits = 4): string => String(code ?? 0).padStart(digits, "0");
 
+/** A sub-conta num campo ou numa lista de escolha, o código e o nome: "0000 · Normal". */
+export const costCenterLabel = (code: number | undefined, name: string): string => `${formatCode(code)} · ${name}`;
+
+/** A sub-conta dentro de uma linha de apoio que já separa as partes com " · ": "0000 Normal" (com o ponto, o código pareceria outra parte). */
+export const costCenterInline = (code: number | undefined, name: string): string => `${formatCode(code)} ${name}`;
+
 /** "2025-03" → "mar" */
 export function shortMonthLabel(value: string) {
   if (value === "overdue") return "Atras.";

@@ -59,7 +59,7 @@ The staff post entries in batches the way the administradora already works: a da
 - [x] R16 — `GET /api/entry-batches/next-number/?batch_date=`: the number a batch of that day's month gets when its number is left out (one after the highest of the company in the month, 1 in an empty month) — the same rule as the creation
 - [x] R17 — A ledger entry says the **number of its batch** (`batch_number`), so a statement row can name the batch
 - [x] R18 — The screens use the summary: the list **groups the batches by month** and shows the count and the balance on each row, the batch page shows the credits, the debits and the balance, typing the day shows the **next free number** as a hint, and the line shows the **template name in full** and keeps the description on a row of its own
-- [ ] R19 — The **sub-conta is always shown with its code** ("0000 · Normal") in the entry form, the lists, the statement and the billing inclusion; the **Extrato names the batch** of a manual entry ("Lote N") with a link to its page
+- [x] R19 — The **sub-conta is always shown with its code** ("0000 · Normal") in the entry form, the lists, the statement and the billing inclusion; the **Extrato names the batch** of a manual entry ("Lote N") with a link to its page
 
 ## E — Entities
 | Entity | Change | Fields / rules |
@@ -145,6 +145,7 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 | R16 | `apps/finance/tests/test_entry_batch_summary.py` (an empty month, the highest plus one, another month and company, an invalid date, the hint equals the number a batch gets) |
 | R17 | `apps/finance/tests/test_entry_batch_summary.py::test_an_entry_says_the_number_of_its_batch` |
 | R18 | `frontend/tests/entry-batch-workspace.test.mjs` (the months of the list, the size of a batch in words, the next-number hint); the list by month with count and balance, the hint and **Usar**, the totals of a batch and the line layout (the template and the description on full rows) driven in a browser |
+| R19 | `frontend/tests/cost-center-label.test.mjs` (the label of a sub-conta in a field and inside a dot-separated line); the statement rows with the sub-conta code and the **Lote N** link, the entry form and edit dialog, and the billing inclusion driven in a browser. The balances by sub-conta of the statement and the reports (the unit sheet, the billing document) still show the name only: their API answers carry no code (a written gap) |
 
 Layers: model/constraint, rules, services (balance), API (permissions, company scoping, errors), migrations (numbering), frontend pure helpers.
 

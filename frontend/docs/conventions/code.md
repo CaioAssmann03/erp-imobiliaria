@@ -46,7 +46,7 @@ Roles: forms `XxxForm` / `XxxSection` / `use-xxx-submit`; lists `XxxTable` / `Xx
 - Return early instead of nesting. Derive values during render; never mirror props/query data into state. Do not mutate variables during render (`react-hooks/immutability`).
 - Keys are stable ids, not indexes. Handlers: inline arrow if short, `handleXxx` if longer.
 - No business logic in JSX: payloads, formatting and calculations are pure functions in `lib/` or a hook.
-- Shown numbers go through `lib/format/format.ts`: `brl` for money, `brlWhole` (no cents) for a figure in large type, `integer` for counts (`54.865`, never `54865`). Red (`text-danger`) marks only what is late, in the small note or row, never the big figure of a card.
+- Shown numbers go through `lib/format/format.ts`: `brl` for money, `brlWhole` (no cents) for a figure in large type, `integer` for counts (`54.865`, never `54865`), `costCenterLabel` for a sub-conta in a field or a choice (`0000 · Normal`) and `costCenterInline` inside a line that already separates its parts with a dot (`0000 Normal`): a sub-conta always shows its code. Red (`text-danger`) marks only what is late, in the small note or row, never the big figure of a card.
 
 ## Imports
 
