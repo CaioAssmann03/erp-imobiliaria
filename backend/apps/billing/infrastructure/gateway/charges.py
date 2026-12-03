@@ -66,20 +66,14 @@ def _charge_payload(document: BillingDocument, customer_id: str, due_date: date,
         payload["fine"] = {"value": float(document.late_fee_percentage), "type": "PERCENTAGE"}
     if document.monthly_interest_percentage > 0:
         payload["interest"] = {"value": float(document.monthly_interest_percentage)}
-    if document.discount_percentage > 0:
+    if document.early_payment_discount() > 0:
         payload["discount"] = _discount(document)
     return payload
 
 
 def _discount(document: BillingDocument) -> dict[str, Any]:
-    """The early-payment discount. The registration fee never gets one, so with a fee on the boleto the discount is
-    sent as a fixed amount over the rest; without a fee it stays a percentage of the whole."""
-    if document.fee_amount() == 0:
-        return {
-            "value": float(document.discount_percentage),
-            "dueDateLimitDays": document.discount_days,
-            "type": "PERCENTAGE",
-        }
+    """The early-payment discount, always as the amount we computed: it never covers the registration fee, and the
+    gateway rounds a percentage differently (33.30 at 5 % was 1.66 there, 1.67 here), so the payment would not match."""
     return {
         "value": float(document.early_payment_discount()),
         "dueDateLimitDays": document.discount_days,

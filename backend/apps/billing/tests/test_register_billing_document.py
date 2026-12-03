@@ -98,7 +98,7 @@ def test_charge_carries_document_terms(document: BillingDocument, account: Gatew
     )
     assert payload["fine"] == {"value": 2.0, "type": "PERCENTAGE"}
     assert payload["interest"] == {"value": 1.0}
-    assert payload["discount"] == {"value": 5.0, "dueDateLimitDays": 3, "type": "PERCENTAGE"}
+    assert payload["discount"] == {"value": 22.5, "dueDateLimitDays": 3, "type": "FIXED"}
     assert payload["daysAfterDueDateToRegistrationCancellation"] == 60
 
 

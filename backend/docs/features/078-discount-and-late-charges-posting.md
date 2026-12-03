@@ -16,6 +16,7 @@ None.
 | 2026-12-03 | A payment with the early-payment discount is posted: each sub-conta receives what really came in, the discount divided in proportion; the registration fee never gets it; the deadline is checked by the gateway | the user |
 | 2026-12-03 | A late payment with fine and interest is posted: the excess is divided among the items in proportion, and the fee's part goes to the administradora's ledger | the user |
 | 2026-12-03 | An excess counts as fine and interest only when paid **after** the boleto's due date on a document that charges one of them; the excess has no ceiling | agent, to be confirmed |
+| 2026-12-03 | The discount goes to the gateway as a **fixed amount** computed by us, also when there is no fee: the sandbox rounded 5 % of 33.30 to 1.66 where we get 1.67 | agent, to be confirmed |
 | 2026-12-03 | Parts are rounded half-up to the cent and the leftover goes to the largest item; a discount line (spec 055) is scaled like the others and keeps its sign | agent, to be confirmed |
 
 ## R — Requirements
@@ -41,14 +42,14 @@ The model explains a paid value and answers what each item received; `process_ga
 The rule lives in the model; the services hold none (`conventions/practices.md` §2).
 
 ## S — Safeguards
-One transaction and the unique entry per item, as in spec 032. If the gateway rounds a percentage discount differently by a cent, the payment stays in the queue (it is never guessed). An item left with nothing posts no entry. Late payments are not validated against the sandbox: it cannot simulate one without a boleto already overdue.
+One transaction and the unique entry per item, as in spec 032. A boleto registered before this change carries a percentage discount: if the gateway rounded it differently, its payment stays in the queue. An item left with nothing posts no entry. Late payments are not validated against the sandbox: it cannot simulate one without a boleto already overdue.
 
 ## Test plan
 | Criterion | Test |
 |---|---|
 | R1 | `apps/billing/tests/test_payment_with_discount_or_late_charges.py::test_the_discount_is_taken_from_each_item_in_proportion` · `::test_the_registration_fee_never_gets_the_discount` · `::test_a_discount_line_keeps_its_sign_and_shrinks_with_the_rest` |
 | R2 | `…::test_late_charges_are_added_to_each_item_in_proportion` · `::test_the_fee_share_of_the_late_charges_goes_to_the_administradora` |
-| R3 | `…::test_the_leftover_cent_goes_to_the_largest_item` |
+| R3 | `…::test_the_leftover_cent_goes_to_the_largest_item` · `apps/billing/tests/test_registration_fee.py::test_the_discount_is_sent_rounded_by_us` |
 | R4 | `…::test_a_value_that_cannot_be_explained_stays_with_staff` |
 
 ## Definition of done
