@@ -86,10 +86,15 @@ class BillingDocumentViewSet(
     @extend_schema(request=None, responses=BillingDocumentSerializer, operation_id="billing_documents_cancel")
     @action(detail=True, methods=["post"])
     def cancel(self, request: Request, pk: str | None = None) -> Response:
-        """Cancel an issued or registered document."""
+        """Cancel an issued or registered document; its live boleto is cancelled at the gateway first (503 if unavailable)."""
         document = self.get_object()
-        cancel_billing_document(document)
-        return Response(self.get_serializer(document).data)
+        try:
+            _ = cancel_billing_document(document)
+        except GatewayUnavailable as error:
+            raise GatewayNotAvailable(str(error)) from error
+        except GatewayError as error:
+            raise error.error.to_validation_error() from error
+        return Response(self.get_serializer(self.get_object()).data)
 
     @extend_schema(
         request=ExtraBillingDocumentSerializer,

@@ -36,7 +36,7 @@ A boleto total is the sum of its lines. A line can credit a condominium's sub-co
 - [x] R2 — The document line made from it has no cost center and no entry template and `credits_company` true; every other line has both (a database constraint)
 - [x] R3 — A paid document credits the company lines to `CompanyEntry` (one per line, the administradora's own ledger) and the others to the condominium's current account; **nothing of the fee ever reaches a condominium**
 - [x] R4 — A `CompanyEntry` is immutable (no update, no delete) and unique per document line
-- [x] R5 — The early-payment discount is computed over the lines of the condominium only: with a fee on the boleto it is sent to the gateway as a fixed amount over the rest; without a fee it stays a percentage. The multa and the interest are over the whole boleto, the fee included
+- [x] R5 — The early-payment discount is computed over the lines of the condominium only and sent to the gateway as a fixed amount (since spec 078 also without a fee). The multa and the interest are over the whole boleto, the fee included
 - [x] R6 — The fee is its own line on the boleto (the PDF lists every line; its discount sentence says "sobre o valor sem a tarifa" when there is a fee)
 - [x] R7 — A second copy (reissue) of a boleto charges the same fee: the document keeps its lines, so the fee is **one per document**, whatever the number of registrations
 - [x] R8 — Every launch line opens with `<code in 4 digits>-<event name>` and then the description; a **plan item** may name an event (an item needs an event or a description, and never an event of the administradora)
@@ -54,7 +54,7 @@ A boleto total is the sum of its lines. A line can credit a condominium's sub-co
 ## A — Approach
 - The fee reuses the launch (spec 039): same screen, same rateio and recurrence; only the event decides where the money goes, so the staff keeps working as today and a condominium can never receive the fee by a wrong choice of sub-conta (there is none to choose).
 - `post_billing_document_payment` splits the lines: the condominium lines go to `post_entries` as before, the company lines become `CompanyEntry` rows. The condominium ledger code is untouched.
-- The discount is a fixed amount at the gateway when a fee exists because the gateway applies a percentage to the whole value (`infrastructure/gateway/charges.py::_discount`).
+- The discount is a fixed amount at the gateway because the gateway applies a percentage to the whole value, the fee included, and rounds it differently from us (spec 078; `infrastructure/gateway/charges.py::_discount`).
 - Rejected: a company setting for the amount (the user sets it when launching); the fee as a field of the document (it would not be a line, the PDF and the gateway value would need special cases); reusing the condominium's current account with a special sub-conta (it is the thing that must never happen).
 
 ## S — Structure
@@ -81,7 +81,7 @@ Done in this order: events and rules, document line, issuance, posting and `Comp
 | R2 | `apps/billing/tests/test_registration_fee.py::test_a_line_that_credits_the_company_has_no_cost_center_and_the_others_have_both` |
 | R3 | `apps/billing/tests/test_registration_fee.py::test_the_fee_is_credited_to_the_administradora_and_never_to_the_condominium`, `::test_the_issuance_adds_the_fee_as_its_own_line` |
 | R4 | `apps/billing/tests/test_registration_fee.py::test_a_company_entry_never_changes_or_goes` |
-| R5 | `apps/billing/tests/test_registration_fee.py::test_the_discount_never_applies_to_the_fee`, `::test_without_a_fee_the_discount_stays_a_percentage` |
+| R5 | `apps/billing/tests/test_registration_fee.py::test_the_discount_never_applies_to_the_fee`, `::test_without_a_fee_the_discount_is_over_the_whole_boleto` |
 | R6 | `apps/billing/tests/test_registration_fee.py::test_the_issuance_adds_the_fee_as_its_own_line` (the line is a document item the PDF lists); the discount sentence: gap, covered by the manual PDF run |
 | R7 | `apps/billing/tests/test_registration_fee.py::test_a_second_copy_charges_the_same_fee_once` |
 | R8 | `apps/billing/tests/test_registration_fee.py::test_the_line_opens_with_the_code_and_the_name`, `apps/billing/tests/test_billing_plan_item.py::test_an_item_with_an_event_prints_the_code_and_the_name`, `::test_an_item_needs_an_event_or_a_description_and_never_the_administradora_event` |

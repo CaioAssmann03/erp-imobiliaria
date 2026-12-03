@@ -157,7 +157,10 @@ def test_a_repeated_event_posts_nothing_twice(
 def test_a_different_amount_goes_to_the_unprocessed_queue_and_posts_nothing(
     document: BillingDocument, registered: BillingDocumentRegistration, account: GatewayAccount
 ) -> None:
-    event = process_gateway_event(make_event(account, received(document, value=float(document.amount) + 12)))
+    # Paid before the due date, so the excess is no fine or interest (spec 078).
+    event = process_gateway_event(
+        make_event(account, received(document, value=float(document.amount) + 12, paymentDate="2026-10-08"))
+    )
 
     document.refresh_from_db()
     assert (event.outcome, event.reason) == (GatewayEvent.Outcome.UNPROCESSED, "amount_mismatch")

@@ -187,13 +187,22 @@ class CurrentAccountEntry(BaseModel):
         )
 
     @classmethod
-    def receiving(cls, item: Any, current_account: CurrentAccount, batch: EntryBatch, paid_on: datetime.date) -> Self:
+    def receiving(
+        cls,
+        item: Any,
+        current_account: CurrentAccount,
+        batch: EntryBatch,
+        paid_on: datetime.date,
+        received_amount: Decimal | None = None,
+    ) -> Self:
         """The credit that the payment of a billing document item posts (not saved; it has no user).
 
         `item` is a `billing.BillingDocumentItem`: its cost center and entry template say where the money
-        goes, the document says the unit and the competence month. The description is never typed.
+        goes, the document says the unit and the competence month. The description is never typed. `received_amount`
+        is what the payment brought for the item when it differs from the item's (discount, fine and interest, spec 078).
         """
         document = item.document
+        amount = item.amount if received_amount is None else received_amount
         return cls(
             company=current_account.company,
             current_account=current_account,
@@ -204,8 +213,8 @@ class CurrentAccountEntry(BaseModel):
             entry_date=paid_on,
             competence_month=document.competence_month,
             # A discount (a negative item, spec 055) is a debit: the unit paid less, so the sub-conta receives less.
-            kind=cls.Kind.CREDIT if item.amount > 0 else cls.Kind.DEBIT,
-            amount=abs(item.amount),
+            kind=cls.Kind.CREDIT if amount > 0 else cls.Kind.DEBIT,
+            amount=abs(amount),
             description=f"{document.unit} - {item.description}"[:255],
             origin=cls.Origin.AUTOMATIC_BILLING,
             billing_document_item=item,
