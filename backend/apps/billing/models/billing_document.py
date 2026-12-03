@@ -46,6 +46,15 @@ class BillingDocument(BaseModel):
         MONTHLY = ("monthly", "Monthly")
         EXTRA = ("extra", "Extra")
 
+    class SlipState(models.TextChoices):
+        """What the payer holds for this document: it decides what its PDF prints (spec 076). Derived, not stored."""
+
+        DRAFT = ("draft", "Draft")
+        PAYABLE = ("payable", "Payable")
+        # The gateway cancelled the boleto and there is no second copy yet.
+        SLIP_CANCELLED = ("slip_cancelled", "Boleto cancelled")
+        CANCELLED = ("cancelled", "Cancelled")
+
     # Overdue is derived from the due date (`overdue_on`), not stored.
     AWAITING_PAYMENT_STATUSES: ClassVar[tuple[str, ...]] = (
         Status.ISSUED,
@@ -153,6 +162,17 @@ class BillingDocument(BaseModel):
         return self.registrations.filter(
             status=BillingDocumentRegistration.Status.ACTIVE
         ).first()
+
+    @property
+    def slip_state(self) -> "BillingDocument.SlipState":
+        """A paid document keeps its boleto (`payable`); a registered one that lost it is `slip_cancelled`."""
+        if self.status == self.Status.CANCELLED:
+            return self.SlipState.CANCELLED
+        if self.active_registration is not None:
+            return self.SlipState.PAYABLE
+        if self.status == self.Status.REGISTERED:
+            return self.SlipState.SLIP_CANCELLED
+        return self.SlipState.DRAFT
 
     @property
     def latest_delivery(self) -> "BillingDocumentDelivery | None":
