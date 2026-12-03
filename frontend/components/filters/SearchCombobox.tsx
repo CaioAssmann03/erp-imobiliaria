@@ -135,9 +135,9 @@ export function SearchCombobox({
                 <Combobox.Item
                   key={option.value}
                   value={option}
-                  className="flex h-9 cursor-pointer items-center justify-between gap-2 rounded-control px-3 text-body text-ink-soft outline-none select-none data-[highlighted]:bg-ink/5 data-[highlighted]:text-ink data-[selected]:font-medium data-[selected]:text-ink"
+                  className="flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-control px-3 py-1.5 text-body text-ink-soft outline-none select-none data-[highlighted]:bg-ink/5 data-[highlighted]:text-ink data-[selected]:font-medium data-[selected]:text-ink"
                 >
-                  <span className="min-w-0 truncate">{option.label}</span>
+                  <span className="min-w-0 break-words">{option.label}</span>
                   <Combobox.ItemIndicator>
                     <Check aria-hidden className="size-4 shrink-0" />
                   </Combobox.ItemIndicator>
