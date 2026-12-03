@@ -28,6 +28,12 @@ from .current_account_serializers import (
 from .current_account_serializers import (
     CurrentAccountSerializer as CurrentAccountSerializer,
 )
+from .entry_batch_serializers import (
+    EntryBatchNextNumberQuerySerializer as EntryBatchNextNumberQuerySerializer,
+)
+from .entry_batch_serializers import (
+    EntryBatchNextNumberSerializer as EntryBatchNextNumberSerializer,
+)
 from .entry_batch_serializers import EntryBatchSerializer as EntryBatchSerializer
 from .entry_template_serializers import (
     EntryTemplateSerializer as EntryTemplateSerializer,

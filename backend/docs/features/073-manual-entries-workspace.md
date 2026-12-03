@@ -1,5 +1,5 @@
 ---
-summary: Spec 073 — the manual entry screen opens from a typed date and batch number (one date per batch, a number unique in its month), its lines drop the date and the competence, take typed or chosen condominium, template and sub-conta (the Conta Normal by default, created on use for the condominium), and a manual entry can be edited or deleted.
+summary: Spec 073 — the manual entry screen opens from a typed date and batch number (one date per batch, a number unique in its month), its lines drop the date and the competence, take typed or chosen condominium, template and sub-conta (the Conta Normal by default, created on use for the condominium), and a manual entry can be edited or deleted; each batch carries the summary of its entries.
 read-when: you change the manual entry (Lançamento manual) screens, the entry batches, or how a manual ledger entry is edited or deleted
 skip-if: the ledger and its rules → apps/finance.md; the catalog of entry templates → features/074-entry-template-catalog.md; reversing an automatic entry → apps/finance.md
 ---
@@ -37,6 +37,7 @@ None.
 | 2026-12-01 | The audit log records every **change and deletion** of a manual entry, not its **creation**: the ledger is the table that grows most and the row already says who created it and when (`created_by`, `created_at`, `registry`) | agent, to be confirmed |
 | 2026-11-28 | `number` is **optional** on `POST /api/entry-batches/`: left out, the batch takes the next free number (the one after the highest of the company in the month of the batch's date, under a lock on the company row), which is how the batches of the automatic postings (a paid account payable, a paid boleto) are numbered; so the screen of today keeps working until the new one lands. The new screen always sends the typed number | agent, to be confirmed |
 | 2026-12-02 | The batch number **restarts every month**: lote 1 of 01/12/2026 and lote 1 of 01/11/2026 are two batches, and the same number in another month never interferes. The number is unique in the **company and the month of the batch's date** (not in the whole company), several batches may share a day (each with its own number), and the screen looks a typed number up in the month of the typed date | the user |
+| 2026-12-03 | After the screens were driven in a browser, the user approved a round of improvements: every batch shows the **count and totals** of its entries (the list groups the batches by month, the batch page shows the totals), typing the day hints the **next number** of its month, the sub-conta is **always shown with its code**, the Extrato names the **batch** of a manual entry with a link to it, and the template names are fully visible in the lines. The API gives the numbers (a summary per batch, the next number, the batch number on an entry); the screens never add entries up | the user |
 
 ## R — Requirements
 The staff post entries in batches the way the administradora already works: a day, a batch number, and then as many entries as the batch holds, of any condominium, which they can still correct.
@@ -54,6 +55,11 @@ The staff post entries in batches the way the administradora already works: a da
 - [ ] R12 — The batch page lists the entries with **Editar**, **Apagar** (confirmed) and **Estornar** (as today), and says what it is when a button is missing (an automatic entry, a reversed one)
 - [x] R13 — The line carries the **catalog sub-conta** (`catalog_item`); posting finds or creates the condominium's own sub-conta for it (idempotent, one per condominium and item), so a sub-conta needs no activation and the statement shows it with the posted value; an inactive item or another company's is refused
 - [x] R14 — Every condominium has the **Conta Normal** (the company's catalog item numbered 0, when it has defined it): created with the condominium (`create_condominium` runs the hook `finance` registers) and, for the ones that exist, by a data migration
+- [x] R15 — Every batch carries the **summary of its entries that are not deleted**: `entries_count`, `credit_total`, `debit_total` and `balance` (credits minus debits), in the list, the detail and the answer to a create; the `?condominium=` filter does not change it (it covers the whole batch)
+- [x] R16 — `GET /api/entry-batches/next-number/?batch_date=`: the number a batch of that day's month gets when its number is left out (one after the highest of the company in the month, 1 in an empty month) — the same rule as the creation
+- [x] R17 — A ledger entry says the **number of its batch** (`batch_number`), so a statement row can name the batch
+- [ ] R18 — The screens use the summary: the list **groups the batches by month** and shows the count and the balance on each row, the batch page shows the credits, the debits and the balance, typing the day shows the **next free number** as a hint, and the line shows the **template name in full** and keeps the description on a row of its own
+- [ ] R19 — The **sub-conta is always shown with its code** ("0000 · Normal") in the entry form, the lists, the statement and the billing inclusion; the **Extrato names the batch** of a manual entry ("Lote N") with a link to its page
 
 ## E — Entities
 | Entity | Change | Fields / rules |
@@ -71,6 +77,7 @@ The staff post entries in batches the way the administradora already works: a da
 - **The sub-conta is the catalog's**: the line names a catalog item and the server turns it into the condominium's sub-conta (`ensure_cost_center`), creating it the first time. The ledger, the statement and the reports keep grouping by the condominium's sub-conta row, so nothing else changes; "activating" becomes a side effect of use.
 - **The sub-conta is independent of the template**: the ledger already allows any template of the condominium with any sub-conta of the condominium (`CurrentAccountEntryRules` checks the condominium of each, not that they match). Only the screen tied them; it stops doing so.
 - **Server fills what the form does not send**: date, competence and the text of an empty description; automatic postings (payment of a payable, boleto) keep sending their own values.
+- **The summary is the API's** (R15): the screens never add entries up. `EntryBatchQuerySet.with_entry_summary()` uses correlated subqueries because the `?condominium=` filter already joins the entries (a join aggregate would count them again and again) and reads `CurrentAccountEntry.objects`, so a deleted entry is left out. The next-number hint (R16) calls the rule the creation uses (`EntryBatch.next_number_in`), so the typed day and the saved batch agree.
 - Rejected: erasing the row (the registry sequence would have holes and the audit would be the only trace); editing the automatic entries (they are tied to a payable or a boleto); creating the batch as soon as the number is typed (abandoned forms would leave empty batches).
 
 ## S — Structure
@@ -82,16 +89,19 @@ Backend (`apps/finance/`):
 - `views/current_account_entry_views.py`: `PATCH` and `DELETE` (the docstring "never changed or deleted" is rewritten); `views/entry_batch_views.py`, `filters.py`: `?number=` and `?month=`
 - `audit.py`: register the entry; `core/infrastructure/audit.py`: drop the exemption
 - `migrations/`: `number` (schema, numbering by data migration, constraint), `deleted_at`, and the data migration that gives every condominium its Conta Normal
+- `models/querysets/entry_batch.py` (`with_entry_summary`), `serializers/entry_batch_serializers.py` (the summary fields, the next-number serializers), `views/entry_batch_views.py` (the `next-number` action), `serializers/current_account_entry_serializers.py` (`batch_number`): the summary, the next number and the batch number (R15–R17)
 
 Frontend (`app/(dashboard)/finance/entries/`, `lib/finance/entry-batch-workspace.ts`, `lib/schemas/entry-batch.ts`): the list column with the date and the number, the opening logic (pure, tested), the new form lines, the batch page with *Adicionar lançamentos*, the edit dialog and the delete confirmation; the client is regenerated.
 
 | Method | URL | Request | Response | Notes |
 |---|---|---|---|---|
-| GET | `/api/entry-batches/` | `?number=`, `?month=` (any day of the month), `?batch_date=`, `?origin=`, `?condominium=` | page of batches | `number` in each row |
-| POST | `/api/entry-batches/` | `batch_date`, `number?`, `origin`, `cash_number?` | the batch | `number` repeated in the month of `batch_date` → 400; left out, the next free one of the month |
+| GET | `/api/entry-batches/` | `?number=`, `?month=` (any day of the month), `?batch_date=`, `?origin=`, `?condominium=` | page of batches | `number` and the summary (`entries_count`, `credit_total`, `debit_total`, `balance`) in each row |
+| GET | `/api/entry-batches/next-number/` | `?batch_date=` (required) | `{number}` | the number a batch of that month gets when it is created without one; invalid or missing date → 400 |
+| POST | `/api/entry-batches/` | `batch_date`, `number?`, `origin`, `cash_number?` | the batch, with its summary | `number` repeated in the month of `batch_date` → 400; left out, the next free one of the month |
 | POST | `/api/entry-batches/{id}/entries/` | `lines: [{current_account, entry_template, catalog_item, kind, amount, description?}]` | the entries | all or none; date and competence from the batch |
 | PATCH | `/api/current-account-entries/{id}/` | any of `kind, amount, entry_template, catalog_item, description` | the entry | manual only; balance adjusted |
 | DELETE | `/api/current-account-entries/{id}/` | — | 204 | marks as deleted; manual only |
+| GET | `/api/current-account-entries/` | (as today) | page of entries | `batch_number` in each row |
 
 ## O — Operations
 1. `EntryBatch.number`: schema migration (nullable), data migration numbering each company's batches month by month by `(batch_date, created_at)`, constraint migration (required, unique per company and month).
@@ -100,6 +110,7 @@ Frontend (`app/(dashboard)/finance/entries/`, `lib/finance/entry-batch-workspace
 4. `update_entry` and `delete_entry`; the PATCH and DELETE actions; the batch entries serializer without date and competence.
 5. Filters `?number=` and `?month=`; tests; docs (`apps/finance.md`, `architecture/api.md` if the contract rules change); regenerate the client.
 6. Frontend: the column, the opening logic, the form lines, the batch page, edit and delete; tests; docs.
+7. The summary of a batch, `GET /api/entry-batches/next-number/` and `batch_number` on the entry (R15–R17: backend, tests, docs, client), then the screens that use them (R18, R19).
 
 ## N — Norms
 Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b); names in English; user text in Portuguese; filters and search on the server (`?query=` for the condominium and sub-conta fields, never a client filter); one concern per PR (backend, then frontend).
@@ -111,7 +122,7 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 - **Closed months:** closings do not exist yet (phase 6). When they do, editing and deleting an entry of a closed month must be refused; recorded in `known-gaps.md`.
 - **Audit:** who changed or deleted what, and when, is in the audit log; the deleted row stays in the table.
 - **Compatibility:** `number` may be left out when a batch is created (it takes the next free one of the month), so the screen of today and the automatic postings keep working; `entry_date` and `competence_month` become optional on the batch entries endpoint and are ignored for a manual entry; the automatic postings do not change.
-- **Performance:** the constraint is an index on `(company, year, month, number)` (`EXTRACT` of a `date` is immutable, so it can be indexed); the opening check is one `?number=&month=` query.
+- **Performance:** the constraint is an index on `(company, year, month, number)` (`EXTRACT` of a `date` is immutable, so it can be indexed); the opening check is one `?number=&month=` query; the summary is three correlated subqueries per row of a page of batches (the page size bounds it) over the index of `CurrentAccountEntry.batch`.
 
 ## Test plan
 | Criterion | Test |
@@ -130,6 +141,9 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 | R12 | none automated: the batch page driven in a browser (a written gap) |
 | R13 | `apps/finance/tests/test_ensure_cost_center.py` (created once, found the second time, inactive and other-company items refused) and `test_batch_entries_api.py::test_a_manual_entry_creates_the_condominium_sub_conta_of_the_catalog_item` |
 | R14 | `apps/finance/tests/test_conta_normal.py` (a new condominium has it when the company defined it; none otherwise) and `test_conta_normal_migration.py` (the migration gives it to the live condominiums that lack it) |
+| R15 | `apps/finance/tests/test_entry_batch_summary.py` (an empty batch; deleted entries left out; a negative balance; the `?condominium=` filter does not multiply or narrow it; a new batch and the detail carry it) |
+| R16 | `apps/finance/tests/test_entry_batch_summary.py` (an empty month, the highest plus one, another month and company, an invalid date, the hint equals the number a batch gets) |
+| R17 | `apps/finance/tests/test_entry_batch_summary.py::test_an_entry_says_the_number_of_its_batch` |
 
 Layers: model/constraint, rules, services (balance), API (permissions, company scoping, errors), migrations (numbering), frontend pure helpers.
 
