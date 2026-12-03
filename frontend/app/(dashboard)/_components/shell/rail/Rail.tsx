@@ -64,7 +64,7 @@ export function Rail() {
           return (
             <Link
               key={appModule.key}
-              href={appModule.href ?? appModule.prefix}
+              href={appModule.href ?? appModule.prefixes[0]}
               title={appModule.label}
               aria-label={appModule.label}
               aria-current={isActive ? "page" : undefined}

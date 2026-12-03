@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { modalBackdropClass } from "@/lib/theme/ui";
 import { cn } from "@/lib/utils";
-import { type AppModule, isItemActive } from "@/lib/navigation/module-menu";
+import { type AppModule, isItemActive, MENU_ITEMS, menuColumns } from "@/lib/navigation/module-menu";
 import { ITEM_ICONS, MODULE_ICONS } from "./menu-icons";
 
 const RAIL_BUTTON =
@@ -33,8 +33,9 @@ export function RailLabel({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Client Component: o cartão do módulo, ancorado ao ícone da rail. Os grupos (Cadastros, Relatórios…) ficam lado a lado; um item sem
- * tela (`href` ausente) aparece desativado com "Em breve". Fecha ao escolher um item, com Esc ou clicando fora; enquanto aberto escurece só um pouco a página (`modalBackdropClass`).
+ * Client Component: o cartão do módulo, ancorado ao ícone da rail. Os grupos (Cadastros, Relatórios, Contas a receber…) ficam em duas colunas
+ * (`menuColumns`: com quatro grupos, dois em cada); um item sem tela (`href` ausente) aparece desativado com "Em breve". Fecha ao escolher um item,
+ * com Esc ou clicando fora; enquanto aberto escurece só um pouco a página (`modalBackdropClass`).
  */
 export function ModuleMenu({ appModule, isActive, expanded = false }: { appModule: AppModule; isActive: boolean; expanded?: boolean }) {
   const pathname = usePathname();
@@ -63,67 +64,72 @@ export function ModuleMenu({ appModule, isActive, expanded = false }: { appModul
           >
             <Popover.Title className="sr-only">{appModule.label}</Popover.Title>
             <div className="flex gap-4">
-              {appModule.groups.map((group) => (
-                <section key={group.title} className="min-w-0 flex-1">
-                  <h3 className="mb-2 px-2.5 text-caption font-medium tracking-wide text-ink-faint uppercase">
-                    {group.title}
-                  </h3>
-                  <ul className="space-y-0.5">
-                    {group.items.map((item) => {
-                      const ItemIcon = ITEM_ICONS[item.icon];
-                      const isCurrent = isItemActive(item, group.items, pathname);
-                      const content = (
-                        <>
-                          <span
-                            className={cn(
-                              // Quadrado de cantos arredondados só de contorno; o ícone tem a cor de destaque (apagada no item "Em breve") e só o contorno da página aberta fica laranja.
-                              "flex size-8 shrink-0 items-center justify-center rounded-control ring-1 ring-inset",
-                              !item.href
-                                ? "text-brand/40 ring-ink/10"
-                                : isCurrent
-                                  ? "text-brand ring-brand/50"
-                                  : "text-brand ring-ink/15"
-                            )}
-                          >
-                            <ItemIcon className="size-4" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-body font-medium">{item.label}</span>
-                            <span className="block truncate text-caption text-ink-soft">{item.description}</span>
-                          </span>
-                          {!item.href && (
-                            <span className="shrink-0 rounded-badge bg-surface-muted px-2 py-0.5 text-caption text-ink-soft">
-                              Em breve
-                            </span>
-                          )}
-                        </>
-                      );
-                      return (
-                        <li key={item.label}>
-                          {item.href ? (
-                            <Link
-                              href={item.href}
-                              onClick={() => setOpen(false)}
-                              aria-current={isCurrent ? "page" : undefined}
-                              className={cn(
-                                "flex items-center gap-3 rounded-panel px-2.5 py-2 transition-colors hover:bg-surface-muted aria-[current=page]:bg-surface-muted"
+              {menuColumns(appModule.groups).map((column) => (
+                <div key={column[0].title} className="min-w-0 flex-1 space-y-4">
+                  {column.map((group) => (
+                    <section key={group.title}>
+                      <h3 className="mb-2 px-2.5 text-caption font-medium tracking-wide text-ink-faint uppercase">
+                        {group.title}
+                      </h3>
+                      <ul className="space-y-0.5">
+                        {group.items.map((item) => {
+                          const ItemIcon = ITEM_ICONS[item.icon];
+                          // Contra os itens de todos os menus: um item que mora em outro módulo (Eventos) também tira a vez do mais genérico (Condomínios).
+                          const isCurrent = isItemActive(item, MENU_ITEMS, pathname);
+                          const content = (
+                            <>
+                              <span
+                                className={cn(
+                                  // Quadrado de cantos arredondados só de contorno; o ícone tem a cor de destaque (apagada no item "Em breve") e só o contorno da página aberta fica laranja.
+                                  "flex size-8 shrink-0 items-center justify-center rounded-control ring-1 ring-inset",
+                                  !item.href
+                                    ? "text-brand/40 ring-ink/10"
+                                    : isCurrent
+                                      ? "text-brand ring-brand/50"
+                                      : "text-brand ring-ink/15"
+                                )}
+                              >
+                                <ItemIcon className="size-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-body font-medium">{item.label}</span>
+                                <span className="block truncate text-caption text-ink-soft">{item.description}</span>
+                              </span>
+                              {!item.href && (
+                                <span className="shrink-0 rounded-badge bg-surface-muted px-2 py-0.5 text-caption text-ink-soft">
+                                  Em breve
+                                </span>
                               )}
-                            >
-                              {content}
-                            </Link>
-                          ) : (
-                            <div
-                              aria-disabled="true"
-                              className="flex cursor-not-allowed items-center gap-3 rounded-panel px-2.5 py-2 opacity-60"
-                            >
-                              {content}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
+                            </>
+                          );
+                          return (
+                            <li key={item.label}>
+                              {item.href ? (
+                                <Link
+                                  href={item.href}
+                                  onClick={() => setOpen(false)}
+                                  aria-current={isCurrent ? "page" : undefined}
+                                  className={cn(
+                                    "flex items-center gap-3 rounded-panel px-2.5 py-2 transition-colors hover:bg-surface-muted aria-[current=page]:bg-surface-muted"
+                                  )}
+                                >
+                                  {content}
+                                </Link>
+                              ) : (
+                                <div
+                                  aria-disabled="true"
+                                  className="flex cursor-not-allowed items-center gap-3 rounded-panel px-2.5 py-2 opacity-60"
+                                >
+                                  {content}
+                                </div>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               ))}
             </div>
           </Popover.Popup>

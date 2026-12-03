@@ -26,6 +26,19 @@ Details of the public pages: `features/marketing.md`.
 |---|---|
 | `/dashboard` | home; login and `proxy.ts` send authenticated users here. `?focus=<card>` opens a card's focus view; each card row that opens a module carries its filter in the URL (`/reports/delinquency?condominium=`, `/finance/accounts-payable?due=`) |
 
+## Module menu
+
+The rail (`Rail`; `MobileMenu` on the phone) is drawn from `lib/navigation/module-menu.ts`. A menu is a module, not a folder: **the URLs did not move**, and `activeModule(pathname)` picks the module that owns the **longest** matching prefix (`/finance/statement` is Conta corrente, the rest of `/finance` is Financeiro; `/reports` stays in Condomínios). An item without `href` is shown disabled as "Em breve" and hidden on the phone. A menu with four sections is drawn in two columns (`menuColumns`).
+
+| Module | Sections and items (URL) |
+|---|---|
+| Painel | direct link to `/dashboard` |
+| Condomínios | **Cadastros**: Condomínios, Unidades, Sub-contas (`/condominiums/cost-centers`), Pessoas, Áreas (soon) · **Relatórios**: Ficha da unidade, Relatórios, Taxa de administração, Inadimplência, Prestação de contas (`/reports/*`) |
+| Financeiro | **Contas a receber**: Inclusão de valores (`/billing/entries`), Cálculo da emissão (soon), Emissão de boletos (`/billing/runs`), Boletos emitidos (`/billing/documents`), Boleto extra (`/billing/extra`) · **Cobrança**: Inadimplência (`/reports/delinquency`), Acordos (soon) · **Contas a pagar**: Contas a pagar (`/finance/accounts-payable`), Guias fiscais (soon) · **Mais opções**: Sub-contas, Planos de cobrança (`/billing/plans`), Garantia de boletos (soon), Recibo (soon) |
+| Conta corrente | **Lançamentos**: Extrato (`/finance/statement`), Lançamento manual (`/finance/entries`), Conta da imobiliária (`/finance/company-account`) · **Cadastros**: Catálogo de sub-contas (`/finance/cost-center-catalog`), Eventos (`/condominiums/events`) |
+
+There is no Cobrança module (removed for now): its screens are in the Financeiro menu and keep the `/billing` URLs. *Emitir mês* calculates and issues in one step; the separate *Cálculo da emissão* screen does not exist yet. Each boleto is e-mailed to the payer by itself when its charge is registered (spec 035) and the delivery shows on the boleto's page; there is no screen yet that lists the month's e-mails.
+
 ## Condomínios
 
 | URL | Frame | Notes |
@@ -40,7 +53,7 @@ Details of the public pages: `features/marketing.md`.
 | `/condominiums/persons`, `/new`, `/[id]` | `PersonsFrame` | list scope from `?condominium=` / `?unit=` (switches to `condominium-people`); `?from=` drives the back button. Persons have no module of their own in the module menu |
 | `/condominiums/events`, `/new`, `/[id]` | `BillingEventsFrame` | event CRUD: code, name, active, **Receita da imobiliária**. An event used by launches is refused on delete |
 
-## Cobrança
+## Cobrança (`/billing`, in the Financeiro menu)
 
 `/billing` redirects to `/billing/entries`; there is no `billing/layout.tsx` and no tabs: the module menu is the way between screens. Scope lives in the URL: `?condominium=` (and `&month=` / `&reference_month=` as `2026-10-01`), through `lib/billing/*-workspace.ts`. Each frame is in a `Suspense` because it reads the URL.
 
@@ -52,7 +65,7 @@ Details of the public pages: `features/marketing.md`.
 | `/billing/documents`, `/[id]` | `BillingDocumentsFrame` | the condominium is a **required** scope (nothing lists until chosen), then the reference month; no **+** (a document comes from the issuance or Boleto extra); `[id]` is the summary, actions, *Boleto*, *Itens*, *Condições na emissão* |
 | `/billing/runs`, `/[id]` | `BillingRunsFrame` | required condominium scope; the **+** opens **Emitir mês** filled with the list's scope; `[id]` shows counts and *Problemas*, explained by `lib/billing/billing-run-problems.ts` |
 
-## Financeiro
+## Financeiro and Conta corrente (`/finance`)
 
 `/finance` redirects to `/finance/accounts-payable`; there is no `finance/layout.tsx` and no tabs.
 
