@@ -98,9 +98,6 @@
   {% if how_to_pay.bar_code %}
   <div class="bar-code"><span class="label">Código de barras</span>{{ how_to_pay.bar_code }}</div>
   {% endif %}
-  {% if how_to_pay.boleto_url %}
-  <p><span class="label">Também disponível em</span><a class="code" href="{{ how_to_pay.boleto_url }}">{{ how_to_pay.boleto_url }}</a></p>
-  {% endif %}
 </div>
 {% else %}
 <div class="barcode">

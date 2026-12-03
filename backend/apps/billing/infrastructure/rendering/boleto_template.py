@@ -113,11 +113,8 @@ def bar_code(digits: str) -> SafeString | str:
 
 
 def how_to_pay(registration: BillingDocumentRegistration) -> dict[str, Any]:
-    url = registration.boleto_url
     return {
         "digitable_line": format_digitable_line(registration.digitable_line),
-        # The link comes from the gateway: only an https one is printed.
-        "boleto_url": url if url.startswith("https://") else "",
         "bar_code": bar_code(registration.barcode),
         "pix_payload": registration.pix_payload,
         "pix_qr_code": pix_qr_code(registration.pix_payload) if registration.pix_payload else "",

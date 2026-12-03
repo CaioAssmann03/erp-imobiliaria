@@ -148,7 +148,7 @@ def test_a_registered_document_prints_a_statement_with_how_to_pay(document: Bill
     assert "RASCUNHO" not in page and "Sem valor para pagamento" not in page
     for text in ("Taxa condominial", "R$ 450,00", "20/11/2026", "46191.11000", "00020126pix-copia-e-cola", "<svg"):
         assert text in page
-    assert 'href="https://asaas.test/boleto/1"' in page
+    assert "asaas.test" not in page
     assert render_billing_document_pdf(document).startswith(b"%PDF-")
 
 
@@ -175,12 +175,6 @@ def test_a_bar_code_is_drawn_only_from_the_44_digits(document: BillingDocument, 
     _ = register(document, pix_payload="", barcode=barcode)
 
     assert "<svg" not in printed(document)
-
-
-def test_only_an_https_boleto_link_is_printed(document: BillingDocument) -> None:
-    _ = register(document, boleto_url="http://asaas.test/boleto/1")
-
-    assert "asaas.test" not in printed(document)
 
 
 def test_a_cancelled_document_says_so_and_cannot_be_paid(document: BillingDocument) -> None:
