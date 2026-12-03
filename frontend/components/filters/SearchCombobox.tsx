@@ -5,24 +5,17 @@ import { Check, ChevronDown, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { SCOPE_SELECT_MAX_RESULTS, type ScopeOption } from "@/components/filters/ScopeSelect";
+import { completionKey, firstMatch } from "@/lib/filters/search-combobox";
 import { inputClass } from "@/lib/theme/ui";
 import { cn } from "@/lib/utils";
 
-const normalize = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-const digitsOf = (text: string) => text.replace(/\D/g, "");
-
-/** A primeira opção que o texto digitado descreve (pelo nome ou, se há números, pelos dígitos do código ou do documento), ou nenhuma. */
-function firstMatch(options: readonly ScopeOption[], text: string): ScopeOption | undefined {
-  const term = normalize(text);
-  const digits = digitsOf(text);
-  return options.find((option) => normalize(option.label).includes(term) || (digits !== "" && digitsOf(option.label).includes(digits)));
-}
-
 /**
  * O campo de formulário com busca: o **próprio campo é onde se digita** (como um campo de texto), e embaixo abre a lista com no máximo
- * `SCOPE_SELECT_MAX_RESULTS` opções. Digitando se filtra (sem acento nem maiúsculas); setas e Enter escolhem, Esc fecha, e **Tab completa** com a primeira opção que o texto descreve (digitar `001` e apertar Tab escolhe o 0001). Para listas grandes demais para trazer
- * inteiras (pessoas, fornecedores) passe `onSearch`: a busca é feita fora, `options` passam a ser o resultado dela e não se filtram aqui. A opção
- * escolhida continua valendo mesmo quando uma busca seguinte não a traz.
+ * `SCOPE_SELECT_MAX_RESULTS` opções. Digitando se filtra (sem acento nem maiúsculas); setas e Enter escolhem, Esc fecha, e **Tab completa** com a primeira opção que o texto descreve (digitar `001` e apertar Tab escolhe o 0001).
+ * **O Enter com um texto ainda não escolhido nunca envia o formulário**: escolhe a opção em destaque (a das setas) ou, sem destaque, a primeira que o texto descreve, como o Tab, e fecha a lista; se nenhuma
+ * descreve o texto (a busca ainda não voltou, ou não achou nada), a lista fica como está e o campo espera outro Enter. Texto vazio ou que já é a opção escolhida deixa o Enter para o formulário.
+ * Para listas grandes demais para trazer inteiras (pessoas, fornecedores) passe `onSearch`: a busca é feita fora, `options` passam a ser o resultado dela e não se filtram aqui, e nada é destacado sozinho
+ * (a lista que se vê pode ainda ser a do texto anterior, e escolher o primeiro dela trocaria a opção sem a pessoa perceber). A opção escolhida continua valendo mesmo quando uma busca seguinte não a traz.
  */
 export function SearchCombobox({
   id,
@@ -55,6 +48,7 @@ export function SearchCombobox({
   // A última opção escolhida aqui, para o campo continuar mostrando o nome dela se a busca seguinte não a trouxer.
   const [picked, setPicked] = useState<ScopeOption | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const actions = useRef<Combobox.Root.Actions | null>(null);
   const selected = options.find((option) => option.value === value) ?? (picked?.value === value ? picked : null);
   const items = selected && !options.some((option) => option.value === selected.value) ? [selected, ...options] : [...options];
 
@@ -63,7 +57,9 @@ export function SearchCombobox({
       items={items}
       value={selected}
       limit={SCOPE_SELECT_MAX_RESULTS}
-      autoHighlight
+      actionsRef={actions}
+      // Com a busca feita fora o destaque sozinho engana: nasce na lista do texto anterior, se perde quando a lista esvazia à espera do resultado e não volta quando ele chega (o Enter usa o texto, abaixo).
+      autoHighlight={!onSearch}
       disabled={disabled}
       isItemEqualToValue={(item, current) => item.value === current.value}
       itemToStringLabel={(item) => item.label}
@@ -91,14 +87,23 @@ export function SearchCombobox({
           autoComplete="off"
           ref={inputRef}
           onKeyDown={(event) => {
-            // Tab completa o que foi digitado com a primeira opção que ele descreve (e segue para o próximo campo); texto que já é a opção escolhida não muda nada.
-            if (event.key !== "Tab" || event.shiftKey) return;
+            // Tab e Enter completam o que foi digitado com a primeira opção que ele descreve; texto vazio ou que já é a opção escolhida não muda nada.
+            const completion = completionKey(event.nativeEvent);
+            if (!completion) return;
             const text = inputRef.current?.value ?? "";
             if (text.trim() === "" || text === selected?.label) return;
+            // Com uma opção em destaque o Enter é da lista, que a escolhe e não deixa o formulário ser enviado.
+            if (completion === "enter" && event.currentTarget.hasAttribute("aria-activedescendant")) return;
             const match = firstMatch(items, text);
             if (match) {
               setPicked(match);
               onChange(match.value);
+            }
+            if (completion === "enter") {
+              // Sem destaque a lista fecharia e o formulário seria enviado com a busca por terminar: o Enter só fecha se escolheu.
+              event.preventDefault();
+              event.preventBaseUIHandler();
+              if (match) actions.current?.close();
             }
           }}
           className={cn(inputClass, clearable && selected ? "pr-16" : "pr-9")}
