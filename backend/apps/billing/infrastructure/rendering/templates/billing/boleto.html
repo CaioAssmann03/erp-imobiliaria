@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Boleto - rascunho</title>
+<title>{% if state == "draft" %}Boleto - rascunho{% else %}Boleto de cobrança{% endif %}</title>
 <style>
   @page { size: A4; margin: 18mm 15mm; }
   body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 10pt; color: #1a1a1a; }
@@ -10,6 +10,7 @@
                color: rgba(200, 0, 0, 0.12); transform: rotate(-30deg); letter-spacing: 4pt; }
   header { border-bottom: 2px solid #1a1a1a; padding-bottom: 6pt; margin-bottom: 10pt; }
   header .notice { float: right; color: #b00000; font-weight: bold; }
+  header .kind { float: right; font-weight: bold; }
   h1 { font-size: 15pt; margin: 0 0 2pt 0; }
   .muted { color: #555; }
   .grid { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
@@ -22,13 +23,26 @@
   .total td { font-weight: bold; border-top: 2px solid #1a1a1a; }
   .terms { margin: 8pt 0; padding-left: 14pt; }
   .barcode { border: 1px dashed #999; padding: 14pt; text-align: center; color: #666; margin-top: 14pt; }
+  .payment { border: 1px solid #1a1a1a; padding: 8pt 10pt; margin-top: 14pt; page-break-inside: avoid; }
+  .payment h2 { font-size: 11pt; margin: 0 0 6pt 0; }
+  .payment p { margin: 0 0 6pt 0; }
+  .code { display: block; font-family: "Liberation Mono", monospace; word-break: break-all; }
+  .pix { width: 100%; border-collapse: collapse; }
+  .pix td { vertical-align: top; padding: 0; }
+  .pix .qr { width: 1%; padding-right: 10pt; }
+  .bar-code { margin: 10pt 0; padding: 0 12pt; }
+  .bar-code .label { margin-bottom: 4pt; }
+  .bar-code svg { display: block; }
 </style>
 </head>
 <body>
-<div class="watermark">RASCUNHO</div>
-
+{% if state == "draft" %}<div class="watermark">RASCUNHO</div>
+{% elif state == "cancelled" %}<div class="watermark">CANCELADO</div>
+{% elif state == "slip_cancelled" %}<div class="watermark">BOLETO CANCELADO</div>
+{% endif %}
 <header>
-  <span class="notice">Sem valor para pagamento</span>
+  {% if state == "payable" %}<span class="kind">Boleto de cobrança</span>
+  {% else %}<span class="notice">Sem valor para pagamento</span>{% endif %}
   <h1>{{ administrator_name }}</h1>
   <div class="muted">Beneficiário · CNPJ {{ administrator_cnpj }}</div>
 </header>
@@ -67,8 +81,30 @@
 </ul>
 {% endif %}
 
-<div class="barcode">
-  A linha digitável e o código de barras aparecem quando o título for registrado.
+{% if how_to_pay %}
+<div class="payment">
+  <h2>Como pagar</h2>
+  {% if how_to_pay.digitable_line %}
+  <p><span class="label">Linha digitável</span><strong class="code">{{ how_to_pay.digitable_line }}</strong></p>
+  {% endif %}
+  {% if how_to_pay.pix_payload %}
+  <table class="pix">
+    <tr>
+      <td class="qr">{{ how_to_pay.pix_qr_code }}</td>
+      <td><span class="label">Pix copia e cola</span><span class="code">{{ how_to_pay.pix_payload }}</span></td>
+    </tr>
+  </table>
+  {% endif %}
+  {% if how_to_pay.bar_code %}
+  <div class="bar-code"><span class="label">Código de barras</span>{{ how_to_pay.bar_code }}</div>
+  {% endif %}
 </div>
+{% else %}
+<div class="barcode">
+  {% if state == "cancelled" %}Este documento foi cancelado.
+  {% elif state == "slip_cancelled" %}O boleto deste documento foi cancelado. Peça a 2ª via.
+  {% else %}A linha digitável e o código de barras aparecem quando o título for registrado.{% endif %}
+</div>
+{% endif %}
 </body>
 </html>

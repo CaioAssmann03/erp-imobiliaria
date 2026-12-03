@@ -38,6 +38,7 @@ from ..services.build_billing_month_summary import build_billing_month_summary
 from ..services.cancel_billing_document import cancel_billing_document
 from ..services.build_delinquency_report import DelinquencyPage, DelinquencyReport, build_delinquency_report
 from ..services.issue_extra_billing_document import issue_extra_billing_document
+from ..infrastructure.rendering.boleto_template import download_file_name
 from ..services.generate_billing_document_pdf import generate_billing_document_pdf
 from ..services.render_delinquency_pdf import render_delinquency_pdf
 from ..services.reissue_billing_document import reissue_billing_document
@@ -85,10 +86,15 @@ class BillingDocumentViewSet(
     @extend_schema(request=None, responses=BillingDocumentSerializer, operation_id="billing_documents_cancel")
     @action(detail=True, methods=["post"])
     def cancel(self, request: Request, pk: str | None = None) -> Response:
-        """Cancel an issued or registered document."""
+        """Cancel an issued or registered document; its live boleto is cancelled at the gateway first (503 if unavailable)."""
         document = self.get_object()
-        cancel_billing_document(document)
-        return Response(self.get_serializer(document).data)
+        try:
+            _ = cancel_billing_document(document)
+        except GatewayUnavailable as error:
+            raise GatewayNotAvailable(str(error)) from error
+        except GatewayError as error:
+            raise error.error.to_validation_error() from error
+        return Response(self.get_serializer(self.get_object()).data)
 
     @extend_schema(
         request=ExtraBillingDocumentSerializer,
@@ -134,7 +140,7 @@ class BillingDocumentViewSet(
     )
     @action(detail=True, methods=["get", "post"])
     def pdf(self, request: Request, pk: str | None = None) -> Response:
-        """GET: a signed URL to download the draft PDF (404 until it exists). POST: generate or replace it now."""
+        """GET: a signed URL to download the last generated PDF (404 until it exists). POST: generate or replace it now."""
         document = self.get_object()
         status_code: int = status.HTTP_200_OK
         if request.method == "POST":
@@ -147,7 +153,7 @@ class BillingDocumentViewSet(
                 raise NotFound(BillingDocumentPdfError.NOT_GENERATED.message, code=BillingDocumentPdfError.NOT_GENERATED.value)
             pdf = stored_pdf
         storage = object_storage.get_object_storage()
-        file_name = f"boleto-rascunho-{document.unit.name}-{document.reference_month:%Y-%m}.pdf"
+        file_name = download_file_name(document)
         download_url = storage.presigned_download_url(pdf.file_key, file_name, DOWNLOAD_URL_TTL_SECONDS)
         body = {"download_url": download_url, "expires_in": DOWNLOAD_URL_TTL_SECONDS, "generated_at": pdf.generated_at}
         return Response(BillingDocumentPdfDownloadSerializer(body).data, status=status_code)

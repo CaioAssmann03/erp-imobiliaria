@@ -146,10 +146,21 @@ def test_the_discount_never_applies_to_the_fee(  # type: ignore[no-untyped-def]
     assert payload["fine"] == {"value": 2.0, "type": "PERCENTAGE"}
 
 
-def test_without_a_fee_the_discount_stays_a_percentage(document: BillingDocument) -> None:
+def test_without_a_fee_the_discount_is_over_the_whole_boleto(document: BillingDocument) -> None:
     payload = _charge_payload(document, "cus_1", document.due_date, str(document.pk))
 
-    assert payload["discount"] == {"value": 5.0, "dueDateLimitDays": 3, "type": "PERCENTAGE"}
+    assert payload["discount"] == {"value": 22.5, "dueDateLimitDays": 3, "type": "FIXED"}
+
+
+def test_the_discount_is_sent_rounded_by_us(  # type: ignore[no-untyped-def]
+    billing_rules: CondominiumBillingRules, new_document, cost_center: CostCenter, entry_template: EntryTemplate
+) -> None:
+    items = (NewBillingDocumentItem("Taxa", cost_center, entry_template, Decimal("33.30")),)
+    document = create_billing_document(new_document(items=items))
+
+    payload = _charge_payload(document, "cus_1", document.due_date, str(document.pk))
+
+    assert payload["discount"]["value"] == 1.67
 
 
 # ----- the payment -----

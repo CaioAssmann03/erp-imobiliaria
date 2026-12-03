@@ -82,11 +82,12 @@ def _settle_received_payment(event: GatewayEvent) -> tuple[str, str, list[str]]:
     paid_amount = _decimal(payment.get("value"))
     if paid_amount is None:
         return Outcome.UNPROCESSED, "invalid_payload", []
-    if paid_amount != document.amount:
+    paid_on = _paid_on(payment)
+    if document.amounts_received(paid_amount, paid_on, registration.registered_due_date) is None:
         return Outcome.UNPROCESSED, "amount_mismatch", []
     try:
         with transaction.atomic():
-            _ = post_billing_document_payment(document, registration, event, paid_amount, _paid_on(payment))
+            _ = post_billing_document_payment(document, registration, event, paid_amount, paid_on)
     except ValidationError as error:
         return Outcome.UNPROCESSED, "posting_refused", _error_codes(error)
     return Outcome.PROCESSED, "", []

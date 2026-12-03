@@ -6,6 +6,7 @@ import { clearAuthCookies, setAuthCookies, type Tokens } from "@/lib/auth/auth-c
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/auth";
 import { API_URL, backendHeaders, refreshTokens } from "@/lib/api/backend";
 import { retryRead } from "@/lib/api/retry-read";
+import { webhookHeaders } from "@/lib/api/webhook-headers";
 import { isTokenExpiring } from "@/lib/auth/jwt";
 
 /**
@@ -44,6 +45,7 @@ async function callBackend(
   const headers = backendHeaders(request.headers);
   if (body) headers.set("Content-Type", "application/json");
   if (access) headers.set("Authorization", `Bearer ${access}`);
+  for (const [name, value] of webhookHeaders(route, request.headers)) headers.set(name, value);
   return retryRead(request.method, () =>
     fetch(`${API_URL}/api/${route}/${request.nextUrl.search}`, {
       method: request.method,

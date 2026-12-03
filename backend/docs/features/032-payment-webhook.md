@@ -14,6 +14,7 @@ None.
 | Date | Decision | Decided by |
 |---|---|---|
 | 2026-10-22 | A paid amount that differs from the document's amount posts nothing: the event goes to the `unprocessed` queue (Admin) with the reason `amount_mismatch`; there is no tolerance margin | the user |
+| 2026-12-03 | (changes the row above) A value explained by the early-payment discount, or by fine and interest after the due date, **is posted** in proportion to the items (spec 078); any other difference stays `amount_mismatch` | the user |
 | 2026-10-22 | `PAYMENT_RECEIVED` posts the ledger; `PAYMENT_CONFIRMED`, `OVERDUE` and unknown events are stored and `ignored` (the cancellations and the refund are handled by spec 034) | the user (phase decision 9 and the part's recommendation) |
 | 2026-10-22 | The automatic entry has a new origin `automatic_billing`, no user (`created_by` nullable, only for that origin, by a constraint) and a unique FK to its `BillingDocumentItem` (one entry per item) | the user |
 | 2026-10-22 | The webhook finds the account by comparing the header token with each account's token in constant time (tokens are encrypted, so no database lookup); `BillingDocumentPayment` keeps the payment (date, amount, net amount) for the screens; `GatewayEvent` is exempt from the audit log (it is the record) and its Admin can reprocess `unprocessed` events | agent, decided under the user's go-ahead to finish phase 5 (to review in the PR) |
@@ -24,7 +25,7 @@ When Asaas says a charge was paid, the document is paid and its items are credit
 - [x] R2 — A valid event is stored first and answered 200 (a repeat too); processing is a Celery task enqueued after the commit, never inside the request
 - [x] R3 — `PAYMENT_RECEIVED` of an active registration of a `registered` document, with the paid value equal to the document's, posts one credit per item (its cost center and entry template, dated by the payment) and moves the document to `paid`, in one transaction
 - [x] R4 — A repeated event, or a second event for the same payment, posts nothing twice
-- [x] R5 — A different paid value posts nothing: the event is `unprocessed` with `amount_mismatch`
+- [x] R5 — A paid value that differs and is not explained by spec 078 posts nothing: the event is `unprocessed` with `amount_mismatch`
 - [x] R6 — A payment of an unknown charge, a non-active registration or a document that is not `registered` is `unprocessed` with its reason; an already paid document is `ignored`
 - [x] R7 — Any other event is stored and `ignored`
 - [x] R8 — A posting the ledger refuses leaves nothing posted and the event `unprocessed` (`posting_refused`, with the error codes)
