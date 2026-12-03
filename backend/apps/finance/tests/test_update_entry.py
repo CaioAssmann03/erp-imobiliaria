@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 
-from ..models import CostCenter, CurrentAccount, CurrentAccountEntry, EntryTemplate
+from ..models import CostCenter, CostCenterCatalogItem, CurrentAccount, CurrentAccountEntry, EntryTemplate
 from ..services.delete_entry import delete_entry
 from ..services.post_entry import post_entry
 from ..services.reverse_entry import reverse_entry
@@ -119,6 +119,18 @@ def test_the_cached_balance_matches_the_ledger_after_any_sequence(
     assert current_account.balance == current_account.recalculated_balance()
 
 
+def test_a_catalog_item_changes_the_sub_conta_and_creates_it_when_the_condominium_has_none(
+    make_entry: Any, current_account: CurrentAccount, company: Any
+) -> None:
+    entry = post_entry(make_entry())
+    item = CostCenterCatalogItem.objects.create(company=company, name="Fundo de obras")
+
+    changed = update_entry(entry, {"catalog_item": item})
+
+    sub_conta = CostCenter.objects.get(condominium=current_account.condominium, catalog_item=item)
+    assert CurrentAccountEntry.objects.get(pk=changed.pk).cost_center == sub_conta
+
+
 # ----- only a manual entry still standing changes (R10) -----
 
 
@@ -219,3 +231,16 @@ def test_the_creation_is_not_in_the_audit_log_but_a_change_is(make_entry: Any) -
     _ = update_entry(entry, {"amount": Decimal("150.00")})
 
     assert [item.action for item in LogEntry.objects.get_for_object(entry)] == [LogEntry.Action.UPDATE]
+
+
+def test_the_api_changes_the_sub_conta_by_its_catalog_item(
+    api_client: APIClient, make_entry: Any, company: Any
+) -> None:
+    entry = post_entry(make_entry())
+    item = CostCenterCatalogItem.objects.create(company=company, name="Fundo de obras")
+
+    response = api_client.patch(reverse(DETAIL, args=[entry.pk]), {"catalog_item": str(item.pk)}, format="json")
+
+    assert response.status_code == status.HTTP_200_OK, response.data
+    assert str(body(response)["cost_center_catalog_item"]) == str(item.pk)
+    assert body(response)["cost_center_name"] == "Fundo de obras"

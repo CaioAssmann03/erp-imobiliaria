@@ -28,6 +28,7 @@ None.
 | 2026-11-26 | The date of a manual entry is its **batch's date** and its competence is the first day of that month; the server sets both (the form does not send them) | agent, confirmed by the user on 2026-11-28 |
 | 2026-11-26 | A blank description stores the **name of the template**, so every statement and report still shows a text | agent, confirmed by the user on 2026-11-28 |
 | 2026-11-28 | The Conta Normal is number **0** ("CONTA NORMAL 00"), as in the system today; it is the same in every condominium, created with every new condominium and, by a data migration, for the existing ones | the user |
+| 2026-12-01 | The Conta Normal is **the active catalog item numbered 0 of the company**; the system gives it to a condominium only when the company has defined it (it never invents the item). A new condominium gets it through a hook that `finance` registers in `condominiums` (`creation_hooks`, as the person modules do), because `condominiums` must not import `finance`; the data migration gives it to the live condominiums that do not have it | agent, to be confirmed |
 | 2026-11-27 | The "Nova sub-conta" button of the condominium page stays (optional); billing plans and the other screens that list a condominium's sub-contas keep reading the ones that exist, which now include those created by use | agent, confirmed by the user on 2026-11-28 |
 | 2026-11-26 | The batch is **created with its first entries**, as today (no empty batch is left by a number that was only typed); a typed number that exists in the month of the typed date opens that batch, and when the batch is of another day it says "O lote N é do dia …" | agent, confirmed by the user on 2026-11-28 |
 | 2026-11-26 | The list of batches stays under the two fields, narrowed by the typed date (and by the origin filter); the condominium scope leaves the screen (the API filter stays) | agent, confirmed by the user on 2026-11-28 |
@@ -51,8 +52,8 @@ The staff post entries in batches the way the administradora already works: a da
 - [x] R10 — Only a manual entry that is not deleted, has no reversal and is not a reversal can be edited or deleted; anything else is a coded 400 and the reversal is the way
 - [x] R11 — Every edit and every deletion is in the audit log with the actor: `CurrentAccountEntry` leaves `AUDIT_EXEMPT` and is audited
 - [ ] R12 — The batch page lists the entries with **Editar**, **Apagar** (confirmed) and **Estornar** (as today), and says what it is when a button is missing (an automatic entry, a reversed one)
-- [ ] R13 — The line carries the **catalog sub-conta** (`catalog_item`); posting finds or creates the condominium's own sub-conta for it (idempotent, one per condominium and item), so a sub-conta needs no activation and the statement shows it with the posted value; an inactive item or another company's is refused
-- [ ] R14 — Every condominium has the **Conta Normal**: created with the condominium (`create_condominium`) and, for the ones that exist, by a data migration
+- [x] R13 — The line carries the **catalog sub-conta** (`catalog_item`); posting finds or creates the condominium's own sub-conta for it (idempotent, one per condominium and item), so a sub-conta needs no activation and the statement shows it with the posted value; an inactive item or another company's is refused
+- [x] R14 — Every condominium has the **Conta Normal** (the company's catalog item numbered 0, when it has defined it): created with the condominium (`create_condominium` runs the hook `finance` registers) and, for the ones that exist, by a data migration
 
 ## E — Entities
 | Entity | Change | Fields / rules |
@@ -60,7 +61,7 @@ The staff post entries in batches the way the administradora already works: a da
 | `finance.EntryBatch` | `number` | `PositiveIntegerField` (blank: `save()` takes the next free number of the month), validator ≥ 1; `UniqueConstraint(company, year and month of batch_date, number)` (an expression index, `entry_batch_unique_number_per_month`, coded message); rule `EntryBatchRules`: `number` and `batch_date` cannot change once saved |
 | `finance.CurrentAccountEntry` | soft delete | `SoftDeleteMixin` (`deleted_at`): `objects` hides the deleted ones, `all_objects` shows them; `delete()` stays refused (a deletion goes through `delete_entry`); `save()` of a saved entry stays refused except through `update_entry` |
 | `finance.CurrentAccountEntryRules` | rules | a manual entry's `entry_date` equals its batch's `batch_date`; new `EntryChangeRules`: only `origin=manual`, no `reversal_of`, no `reversal`, not deleted (coded errors) |
-| `finance.CostCenter` | created on use | `ensure_cost_center(condominium, catalog_item)`: finds the condominium's sub-conta of that item or creates it (unique `(condominium, catalog_item)` already exists); `create_condominium` creates the Conta Normal; a data migration adds it to the existing condominiums |
+| `finance.CostCenter` | created on use | `ensure_cost_center(condominium, catalog_item)`: finds the condominium's sub-conta of that item or creates it (unique `(condominium, catalog_item)` already exists); `ensure_conta_normal` runs after `create_condominium` (a registered hook); a data migration adds it to the existing condominiums |
 | `core.audit` | exemption removed | `finance.CurrentAccountEntry` is registered in `finance/audit.py` and leaves `AUDIT_EXEMPT`; its creation is written inside `without_audit_log()` (only changes and deletions are logged) |
 
 ## A — Approach
@@ -76,7 +77,7 @@ The staff post entries in batches the way the administradora already works: a da
 Backend (`apps/finance/`):
 - `models/entry_batch.py`, `models/rules/entry_batch.py`: `number`, the immutability rule; `errors/entry_batch.py` new codes; `core/infrastructure/dates.py`: `month_range`, shared by the next number and the `?month=` filter
 - `models/current_account_entry.py`, `models/rules/current_account_entry.py` (+ `models/rules/entry_change.py`), `models/querysets/`: soft delete, rules; `errors/current_account_entry.py` new codes
-- `services/update_entry.py`, `services/delete_entry.py`, `services/ensure_cost_center.py`: new; `services/post_entry.py` unchanged; `condominiums/services/create_condominium.py`: creates the Conta Normal
+- `services/update_entry.py`, `services/delete_entry.py`, `services/ensure_cost_center.py`: new; `services/post_entry.py` and `update_entry.py`: turn the entry's `catalog_item` into the condominium's sub-conta; `condominiums/creation_hooks.py` and `services/create_condominium.py`: run the hooks that other apps register; `finance/apps.py` registers `ensure_conta_normal`
 - `serializers/current_account_entry_serializers.py`: `BatchEntryLineSerializer` without `entry_date`/`competence_month`, optional `description`; an update serializer for the editable fields
 - `views/current_account_entry_views.py`: `PATCH` and `DELETE` (the docstring "never changed or deleted" is rewritten); `views/entry_batch_views.py`, `filters.py`: `?number=` and `?month=`
 - `audit.py`: register the entry; `core/infrastructure/audit.py`: drop the exemption
@@ -128,7 +129,7 @@ Rules in the models, services orchestrate (`conventions/practices.md` §2, §3b)
 | R11 | `apps/finance/tests/test_update_entry.py::test_the_change_is_in_the_audit_log_with_the_actor` and `test_delete_entry.py::test_the_deletion_is_in_the_audit_log_with_the_actor`; `apps/core/tests/infrastructure/test_audit_trail.py` |
 | R12 | none automated: the batch page driven in a browser (a written gap) |
 | R13 | `apps/finance/tests/test_ensure_cost_center.py` (created once, found the second time, inactive and other-company items refused) and `test_batch_entries_api.py::test_a_manual_entry_creates_the_condominium_sub_conta_of_the_catalog_item` |
-| R14 | `apps/condominiums/tests/test_conta_normal.py` (a new condominium has it; the migration gives it to the existing ones) |
+| R14 | `apps/finance/tests/test_conta_normal.py` (a new condominium has it when the company defined it; none otherwise) and `test_conta_normal_migration.py` (the migration gives it to the live condominiums that lack it) |
 
 Layers: model/constraint, rules, services (balance), API (permissions, company scoping, errors), migrations (numbering), frontend pure helpers.
 

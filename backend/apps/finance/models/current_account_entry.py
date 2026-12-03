@@ -19,6 +19,7 @@ from apps.finance.validators import validate_positive_amount
 
 from .account_payable import AccountPayable
 from .cost_center import CostCenter
+from .cost_center_catalog_item import CostCenterCatalogItem
 from .current_account import CurrentAccount
 from .entry_batch import EntryBatch
 from .entry_template import EntryTemplate
@@ -264,6 +265,10 @@ class CurrentAccountEntry(SoftDeleteMixin, BaseModel):
 
     # The two services that change a saved entry save inside `unlocked_for_change()`; everywhere else it is refused.
     _changes_unlocked = False
+
+    # The sub-conta a manual entry asks for by its catalog item (spec 073); never saved. `post_entry` and
+    # `update_entry` turn it into the condominium's own `cost_center`, created the first time it is used.
+    catalog_item: CostCenterCatalogItem | None = None
 
     @contextmanager
     def unlocked_for_change(self) -> Iterator[None]:
