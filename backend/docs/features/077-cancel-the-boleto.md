@@ -55,8 +55,8 @@ The row lock is held during the gateway call (at most its 15 s timeout). Gaps, w
 
 ## Definition of done
 - [x] Every criterion R1… has a passing test in the Test plan
-- [ ] `pytest apps -q` green; `manage.py check` and `makemigrations --check --dry-run` clean
-- [ ] `python backend/docs/tools/check_docs.py` passes
+- [x] `pytest apps -q` green; `manage.py check` and `makemigrations --check --dry-run` clean
+- [x] `python backend/docs/tools/check_docs.py` passes
 - [x] N/A — no new field or endpoint
 - [x] `docs/apps/billing.md` and `docs/known-gaps.md` updated
 - [x] Index in `features/README.md` updated (no roadmap part)

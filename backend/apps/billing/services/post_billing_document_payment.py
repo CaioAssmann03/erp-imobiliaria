@@ -21,9 +21,12 @@ def post_billing_document_payment(
     A line that credits the administradora (the registration fee) is credited to the administradora's own ledger
     (`CompanyEntry`), never to the condominium.
 
-    All or nothing, in one transaction; the caller has already checked that the document is `registered` and that
-    `paid_amount` is the document's amount. The ledger refuses a second entry for an item, so a repeat cannot post twice.
+    Each item is credited with what it received (`BillingDocument.amounts_received`; an item left with nothing posts
+    nothing). All or nothing, in one transaction; the caller has already checked that the document is `registered` and
+    that the paid value can be explained. The ledger refuses a second entry for an item, so a repeat cannot post twice.
     """
+    received = document.amounts_received(paid_amount, paid_on, registration.registered_due_date)
+    assert received is not None, "the caller posts only a payment the document explains"
     condominium = document.unit.condominium
     current_account, _ = CurrentAccount.objects.get_or_create(
         condominium=condominium, defaults={"company_id": condominium.company_id}
@@ -32,12 +35,17 @@ def post_billing_document_payment(
     batch.full_clean()
     batch.save()
     items = document.items.select_related("cost_center", "entry_template", "document__unit").order_by("position")
+    posted = [item for item in items if received[item.pk] != 0]
     _ = post_entries(
-        [CurrentAccountEntry.receiving(item, current_account, batch, paid_on) for item in items if not item.credits_company]
+        [
+            CurrentAccountEntry.receiving(item, current_account, batch, paid_on, received[item.pk])
+            for item in posted
+            if not item.credits_company
+        ]
     )
-    for item in items:
+    for item in posted:
         if item.credits_company:
-            company_entry = CompanyEntry.receiving(item, paid_on)
+            company_entry = CompanyEntry.receiving(item, paid_on, received[item.pk])
             company_entry.full_clean()
             company_entry.save()
 
