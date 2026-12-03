@@ -1,7 +1,7 @@
 import { CopyButton } from "@/components/CopyButton";
 import { FormSection } from "@/components/form/FormSection";
 import type { BillingDocument } from "@/lib/api/generated/models";
-import { boletoState, deliveryFailureLabel, deliveryStatusLabel } from "@/lib/billing/billing-documents";
+import { boletoState, deliveryFailureLabel, deliveryStatusLabel, payableBoletoUrl } from "@/lib/billing/billing-documents";
 import { brl, formatDate, formatDateTime } from "@/lib/format/format";
 
 import { DocumentItem } from "./DocumentItem";
@@ -27,8 +27,7 @@ export function BillingDocumentBoleto({ document }: { document: BillingDocument 
 
   const registration = document.registration;
   const delivery = document.delivery;
-  // O link vem do gateway: só abre se for https.
-  const boletoUrl = registration?.boleto_url.startsWith("https://") ? registration.boleto_url : null;
+  const boletoUrl = payableBoletoUrl(document.status, registration?.boleto_url);
 
   return (
     <FormSection title="Boleto" hint="O boleto registrado no gateway de pagamento e o que aconteceu com ele.">
@@ -46,7 +45,7 @@ export function BillingDocumentBoleto({ document }: { document: BillingDocument 
           {boletoUrl && (
             <DocumentItem label="Boleto">
               <a href={boletoUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                Abrir o boleto
+                Abrir no Asaas
               </a>
             </DocumentItem>
           )}

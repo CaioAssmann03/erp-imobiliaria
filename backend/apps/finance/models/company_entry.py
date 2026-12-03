@@ -1,4 +1,5 @@
 import datetime
+from decimal import Decimal
 from typing import Any, final, override
 
 from django.db import models
@@ -48,7 +49,7 @@ class CompanyEntry(BaseModel):
         )
 
     @classmethod
-    def receiving(cls, item: Any, paid_on: datetime.date) -> "CompanyEntry":
+    def receiving(cls, item: Any, paid_on: datetime.date, received_amount: Decimal | None = None) -> "CompanyEntry":
         """The credit that the payment of a document item of the administradora posts (not saved).
 
         `item` is a `billing.BillingDocumentItem` that credits the company (it has no cost center).
@@ -58,7 +59,7 @@ class CompanyEntry(BaseModel):
             company_id=document.unit.condominium.company_id,
             billing_document_item=item,
             entry_date=paid_on,
-            amount=item.amount,
+            amount=item.amount if received_amount is None else received_amount,
             description=f"{document.unit.condominium.name} - {document.unit} - {item.description}"[:255],
         )
 

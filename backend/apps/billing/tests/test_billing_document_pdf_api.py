@@ -10,7 +10,7 @@ from apps.core.infrastructure.storage import object_storage
 from apps.finance.tests.base import body, errors
 from apps.finance.tests.fake_storage import FakeObjectStorage
 
-from ..models import BillingDocument, BillingDocumentPdf
+from ..models import BillingDocument, BillingDocumentPdf, BillingDocumentRegistration, GatewayAccount
 
 pytestmark = pytest.mark.django_db
 
@@ -50,6 +50,22 @@ def test_post_again_replaces_it_with_a_200(api_client: APIClient, document: Bill
 
     assert again.status_code == status.HTTP_200_OK
     assert BillingDocumentPdf.objects.count() == 1
+
+
+def test_the_file_of_a_registered_document_is_named_a_boleto(
+    api_client: APIClient, document: BillingDocument, storage: FakeObjectStorage
+) -> None:
+    account = GatewayAccount.objects.create(
+        company=document.unit.condominium.company, api_key="k", webhook_token="t", status=GatewayAccount.Status.ACTIVE
+    )
+    _ = BillingDocumentRegistration.objects.create(
+        document=document, gateway_account=account, registered_due_date=document.due_date, gateway_payment_id="pay_1"
+    )
+
+    _ = api_client.post(reverse(PDF, args=[document.pk]))
+    _ = api_client.get(reverse(PDF, args=[document.pk]))
+
+    assert storage.download_requests[-1][1] == "boleto-101-2026-10.pdf"
 
 
 def test_an_unconfigured_bucket_is_a_503(api_client: APIClient, document: BillingDocument) -> None:

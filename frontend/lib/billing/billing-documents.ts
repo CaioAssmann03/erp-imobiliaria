@@ -80,5 +80,23 @@ export function boletoState({ status, hasRegistration }: BoletoState): "waiting"
   return hasRegistration ? "active" : "cancelled";
 }
 
+const hasBoleto = (status: string, hasRegistration: boolean): boolean => {
+  const state = boletoState({ status, hasRegistration });
+  return hasRegistration && (state === "active" || state === "paid");
+};
+
+/** O link do boleto a abrir (`undefined` sem cobrança ativa). Vem do gateway: só vale se for https. */
+export const payableBoletoUrl = (status: string, boletoUrl: string | undefined): string | null =>
+  hasBoleto(status, boletoUrl !== undefined) && boletoUrl?.startsWith("https://") ? boletoUrl : null;
+
+export interface PdfButton {
+  label: string;
+  isMain: boolean;
+}
+
+/** Com boleto o PDF do sistema é o boleto e o botão principal (spec 076); antes dele, ou cancelado, é só um PDF. */
+export const pdfButton = (status: string, hasRegistration: boolean): PdfButton =>
+  hasBoleto(status, hasRegistration) ? { label: "Baixar boleto", isMain: true } : { label: "Baixar PDF", isMain: false };
+
 /** Só um documento registrado (com boleto ativo ou cancelado) pode ser reemitido (o servidor confere de novo). */
 export const canReissueDocument = (status: string): boolean => status === "registered";

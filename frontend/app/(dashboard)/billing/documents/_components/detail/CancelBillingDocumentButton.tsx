@@ -34,7 +34,7 @@ export function CancelBillingDocumentButton({ document }: { document: BillingDoc
     <ConfirmDeleteButton
       label="Cancelar documento"
       title="Cancelar documento de cobrança?"
-      description={`O documento da unidade ${document.unit_name} (${document.condominium_name}) será cancelado e o mês ficará livre para uma nova emissão. Esta ação não pode ser desfeita.`}
+      description={`O documento da unidade ${document.unit_name} (${document.condominium_name}) será cancelado${document.registration ? ", o boleto deixará de poder ser pago" : ""} e o mês ficará livre para uma nova emissão. Esta ação não pode ser desfeita.`}
       onConfirm={cancel}
     />
   );
